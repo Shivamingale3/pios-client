@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "PiOS",
+    "slug": "pios",
+    "version": "0.1.0",
+    "scheme": "pios",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "io.github.shivamingale3.pios",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Lets PiOS reach your Pi directly on home Wi-Fi.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "io.github.shivamingale3.pios",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#a5dabd",
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-foreground.png"
+      },
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-status-bar",
+      ["expo-secure-store", { "configureAndroidBackup": true, "faceIDPermission": false }],
+      ["expo-local-authentication", { "faceIDPermission": "Unlock PiOS with Face ID." }],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "PiOS uses the camera to scan the code that connects this phone.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 120,
+          "backgroundColor": "#eff1f3",
+          "dark": { "image": "./assets/splash-dark.png", "backgroundColor": "#08090b" }
+        }
+      ],
+      ["expo-build-properties", { "ios": { "deploymentTarget": "16.4" } }]
+    ],
+    "experiments": { "typedRoutes": true, "reactCompiler": true }
+  }
+}

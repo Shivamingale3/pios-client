@@ -20,6 +20,17 @@ lib-cov
 
 # Coverage directory used by tools like istanbul
 coverage
+
+# Expo and the native folders it makes
+.expo/
+expo-env.d.ts
+/ios
+/android
+
+# Built from modules/pi-tailnet/go
+modules/pi-tailnet/android/libs/
+modules/pi-tailnet/android/build/
+modules/pi-tailnet/ios/Tailnet.xcframework/
 *.lcov
 
 # nyc test coverage

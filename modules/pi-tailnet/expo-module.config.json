@@ -1,0 +1,8 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["PiTailnetModule"] },
+  "android": {
+    "modules": ["expo.modules.pitailnet.PiTailnetModule"],
+    "gradleAarProjects": [{ "name": "tailnet", "aarFilePath": "android/libs/tailnet.aar" }]
+  }
+}
