@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { type AppError, toAppError } from '@/services/appError';
+import { AppError, toAppError } from '@/services/appError';
+import { watchNetwork } from '@/services/network';
 import { loadAlerts, loadMe } from '@/services/piApi';
 import { connectTailnet } from '@/services/tailnet';
 import { useSession } from '@/state/SessionProvider';
@@ -23,6 +24,7 @@ const GOOD: ConnectionStates = { internet: 'good', tailscale: 'good', pi: 'good'
 
 /** Finds the first broken point between this phone and PiOS. */
 function statesAfter(error: AppError, joined: boolean): ConnectionStates {
+  if (error.code === 'offline') return { ...UNKNOWN, internet: 'bad' };
   if (!joined) return { ...UNKNOWN, tailscale: 'bad' };
   if (error.code === 'no-answer') return { ...UNKNOWN, internet: 'good', tailscale: 'good', pi: 'bad' };
   return { ...GOOD, pios: 'bad' };
@@ -70,10 +72,17 @@ export function useConnection(): Connection {
     const listener = AppState.addEventListener('change', (state) => {
       if (state === 'active') void check();
     });
+    const network = watchNetwork((connected) => {
+      if (connected) return void check();
+      const offline = new AppError('offline');
+      setStates(statesAfter(offline, false));
+      setError(offline);
+    });
     return () => {
       clearTimeout(first);
       clearInterval(timer);
       listener.remove();
+      network.remove();
     };
   }, [check]);
 

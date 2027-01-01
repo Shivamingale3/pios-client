@@ -4,6 +4,7 @@ import { PiTailnet } from '@pi-tailnet';
 
 import { AppError } from './appError';
 import { CONTROL_URL, LOG_LEVEL } from './config';
+import { requireNetwork } from './network';
 import { newKey } from './random';
 import { replySchema } from './schemas';
 import { load, remove, save } from './secureStorage';
@@ -29,6 +30,7 @@ async function stateKey(): Promise<string> {
 
 /** Turns Tailscale on and waits until it's connected. The key is only needed the first time. */
 export async function connectTailnet(authKey = ''): Promise<void> {
+  await requireNetwork();
   const options = { hostname: HOSTNAME, authKey, stateKey: await stateKey(), controlUrl: CONTROL_URL };
   try {
     await PiTailnet.start(JSON.stringify(options), LOG_LEVEL);
@@ -69,6 +71,7 @@ export async function requestOverTailnet(request: TailnetRequest): Promise<z.inf
   try {
     text = await PiTailnet.request(JSON.stringify(request));
   } catch {
+    await requireNetwork(); // it may just have been lost
     throw new AppError('no-answer');
   }
   return replySchema.parse(JSON.parse(text));

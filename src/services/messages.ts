@@ -18,6 +18,7 @@ export const triesLeft = (left: number) => ` ${left} ${left === 1 ? 'try' : 'tri
 const MESSAGES: Record<AppErrorCode, string> = {
   'not-a-code': 'This isn’t a PiOS code.',
   'code-ended': 'This code no longer works. Ask for a new one.',
+  offline: 'This phone has no internet. Turn on Wi-Fi or mobile data.',
   'no-answer': 'Can’t reach the Pi. Check your internet, then try again.',
   disconnected: 'This phone isn’t connected to PiOS any more. Scan a new code.',
   'logged-out': 'You were logged out. Log in again.',

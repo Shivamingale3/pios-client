@@ -25,6 +25,11 @@ jest.mock('expo-local-authentication', () => ({
   authenticateAsync: jest.fn(async () => ({ success: true })),
 }));
 
+jest.mock('expo-network', () => ({
+  getNetworkStateAsync: jest.fn(async () => ({ isConnected: true })),
+  addNetworkStateListener: jest.fn(() => ({ remove: () => undefined })),
+}));
+
 jest.mock('@pi-tailnet', () => ({
   PiTailnet: {
     start: jest.fn(async () => undefined),
