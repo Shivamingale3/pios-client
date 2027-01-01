@@ -4,8 +4,9 @@ import { Label } from '@/components/Label';
 import { PinDots, PinPad } from '@/components/PinPad';
 import { Screen } from '@/components/Screen';
 import { useBackButton } from '@/hooks/useBackButton';
+import { usePinEntry } from '@/hooks/usePinEntry';
 import { useTask } from '@/hooks/useTask';
-import { isWeakPin, PIN_LENGTH } from '@/services/appLock';
+import { isWeakPin } from '@/services/appLock';
 import { describeError } from '@/services/messages';
 import { useLock } from '@/state/LockProvider';
 import { useSession } from '@/state/SessionProvider';
@@ -17,7 +18,6 @@ export default function ChoosePinScreen() {
   const { logOut } = useSession();
   const { busy, error, run } = useTask();
   const [first, setFirst] = useState<string | null>(null);
-  const [pin, setPin] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
 
   const startOver = (message: string | null) => {
@@ -26,7 +26,6 @@ export default function ChoosePinScreen() {
   };
 
   const finish = (complete: string) => {
-    setPin('');
     if (first === null) {
       if (isWeakPin(complete)) return setProblem('Choose a less predictable PIN.');
       setProblem(null);
@@ -36,14 +35,10 @@ export default function ChoosePinScreen() {
     void run(() => choosePin(complete));
   };
 
-  const onDigit = (digit: string) => {
-    const entered = pin + digit;
-    if (entered.length < PIN_LENGTH) return setPin(entered);
-    finish(entered);
-  };
+  const pin = usePinEntry(finish);
 
   const goBack = () => {
-    setPin('');
+    pin.clear();
     if (first !== null) return startOver(null);
     void run(() => logOut({ forgetPin: true }));
   };
@@ -53,13 +48,13 @@ export default function ChoosePinScreen() {
   return (
     <Screen title={first === null ? 'Choose a PIN' : 'Repeat your PIN'} onBack={goBack}>
       <Label color={colors.muted}>Six digits protect PiOS on this phone.</Label>
-      <PinDots entered={pin.length} />
+      <PinDots entered={pin.entered} />
       {message && (
         <Label color={colors.bad} center live>
           {message}
         </Label>
       )}
-      <PinPad disabled={busy} onDigit={onDigit} onDelete={() => setPin(pin.slice(0, -1))} />
+      <PinPad disabled={busy} onDigit={pin.onDigit} onDelete={pin.onDelete} />
     </Screen>
   );
 }

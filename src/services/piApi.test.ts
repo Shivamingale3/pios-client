@@ -46,3 +46,9 @@ test('reads the alerts that Go writes', async () => {
   answer(200, { alerts: [{ id: 1, text: 'hi', time: '2027-01-01T14:00:00.123Z' }] });
   expect(await loadAlerts(ADDRESS, token)).toHaveLength(1);
 });
+
+test('turns Tailscale on before every request, because the app may just have started', async () => {
+  answer(200, { alerts: [] });
+  await loadAlerts(ADDRESS, token);
+  expect(PiTailnet.start).toHaveBeenCalled();
+});

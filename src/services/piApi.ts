@@ -3,7 +3,7 @@ import { type z } from 'zod';
 
 import { AppError } from './appError';
 import { alertsSchema, healthSchema, loginSchema, meSchema, problemSchema } from './schemas';
-import { requestOverTailnet, type TailnetRequest } from './tailnet';
+import { connectTailnet, requestOverTailnet, type TailnetRequest } from './tailnet';
 import { type AppErrorCode } from '@/types/errors';
 import { type Alert, type Me } from '@/types/session';
 
@@ -28,6 +28,7 @@ async function call<Schema extends z.ZodType>(options: Call<Schema>): Promise<z.
   const headers: Record<string, string> = {};
   if (options.authorization) headers['Authorization'] = options.authorization;
   if (options.body) headers['Content-Type'] = 'application/json';
+  await connectTailnet(); // returns at once when it's already on
   const reply = await requestOverTailnet({
     method: options.method,
     url: options.address + options.path,

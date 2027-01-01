@@ -9,8 +9,9 @@ import { Label } from './Label';
 import { PinDots, PinPad } from './PinPad';
 import { Screen } from './Screen';
 import { useCountdown } from '@/hooks/useCountdown';
+import { usePinEntry } from '@/hooks/usePinEntry';
 import { useTask } from '@/hooks/useTask';
-import { FREE_TRIES, PIN_LENGTH, waitLeft } from '@/services/appLock';
+import { FREE_TRIES, waitLeft } from '@/services/appLock';
 import { biometricsName } from '@/services/biometrics';
 import { describeError, tooManyTries, triesLeft } from '@/services/messages';
 import { useLock } from '@/state/LockProvider';
@@ -96,7 +97,6 @@ function PinUnlock({ onBack }: { onBack?: () => void }) {
   const { lock, unlockWithPin } = useLock();
   const { logOut } = useSession();
   const { busy, error, run } = useTask();
-  const [pin, setPin] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [left, startWait] = useCountdown();
   const waiting = left > 0;
@@ -107,17 +107,13 @@ function PinUnlock({ onBack }: { onBack?: () => void }) {
     return () => clearTimeout(timer);
   }, [lock, startWait]);
 
-  const onDigit = (digit: string) => {
-    const entered = pin + digit;
-    setPin(entered);
-    if (entered.length < PIN_LENGTH) return;
+  const pin = usePinEntry((entered) => {
     void run(async () => {
       const result = await unlockWithPin(entered);
-      setPin('');
       const remaining = FREE_TRIES - result.lock.wrongTries;
       if (!result.correct) setMessage('Wrong PIN.' + (remaining > 0 ? triesLeft(remaining) : ''));
     });
-  };
+  });
 
   const shown = waiting ? tooManyTries(left) : error ? describeError(error) : message;
   return (
@@ -127,13 +123,13 @@ function PinUnlock({ onBack }: { onBack?: () => void }) {
       footer={<Button title="Forgot PIN? Log in again" quiet onPress={() => void run(() => logOut({ forgetPin: true }))} />}
     >
       <Brand />
-      <PinDots entered={pin.length} />
+      <PinDots entered={pin.entered} />
       {shown && (
         <Label color={colors.bad} center live>
           {shown}
         </Label>
       )}
-      <PinPad disabled={busy || waiting} onDigit={onDigit} onDelete={() => setPin(pin.slice(0, -1))} />
+      <PinPad disabled={busy || waiting} onDigit={pin.onDigit} onDelete={pin.onDelete} />
     </Screen>
   );
 }

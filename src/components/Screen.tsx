@@ -19,13 +19,13 @@ export function Screen({ title, tint = 'mint', onBack, footer, children }: Scree
           gap: unit * 3,
           paddingHorizontal: edge,
           paddingTop: title === undefined ? insets.top + unit * 3 : unit * 3,
-          paddingBottom: unit * 3,
+          paddingBottom: footer ? unit * 3 : insets.bottom + unit * 4,
         }}
       >
         {children}
       </ScrollView>
       {footer && (
-        <View style={{ gap: unit * 2, paddingHorizontal: edge, paddingBottom: Math.max(insets.bottom, unit * 4) }}>
+        <View style={{ gap: unit * 2, paddingHorizontal: edge, paddingBottom: insets.bottom + unit * 2 }}>
           {footer}
         </View>
       )}

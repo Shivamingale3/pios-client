@@ -6,7 +6,7 @@ import { AppError } from '@/services/appError';
 import { beginPairing, finishPairing } from '@/services/pairing';
 import * as piApi from '@/services/piApi';
 import { remove, save } from '@/services/secureStorage';
-import { connectTailnet, forgetTailnet } from '@/services/tailnet';
+import { forgetTailnet } from '@/services/tailnet';
 import { type Session } from '@/types/session';
 import { type SessionState } from '@/types/state';
 
@@ -38,7 +38,6 @@ export function SessionProvider({ saved, children }: { saved: Session | null; ch
       },
       logIn: async (login, password) => {
         if (!session) throw new AppError('unexpected');
-        await connectTailnet();
         const { token, user, device } = await piApi.logIn(session.address, session.deviceSecret, login, password);
         await keep({ ...session, token, user, device });
       },
