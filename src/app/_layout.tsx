@@ -8,22 +8,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LockScreen } from '@/components/LockScreen';
 import { PrivacyCover } from '@/components/PrivacyCover';
-import { loadLock } from '@/services/appLock';
-import { sessionSchema } from '@/services/schemas';
-import { load } from '@/services/secureStorage';
+import { loadSavedState, type SavedState } from '@/services/savedState';
 import { LockProvider, useLock } from '@/state/LockProvider';
 import { SessionProvider, useSession } from '@/state/SessionProvider';
 import { STAGE_START } from '@/state/stage';
 import { fontFiles } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
-import { type SavedLock, type Session } from '@/types/session';
 
 void SplashScreen.preventAutoHideAsync();
-
-interface Saved {
-  session: Session | null;
-  lock: SavedLock | null;
-}
 
 function Screens() {
   const { stage } = useSession();
@@ -71,11 +63,11 @@ function Screens() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontsFailed] = useFonts(fontFiles);
-  const [saved, setSaved] = useState<Saved | null>(null);
+  const [saved, setSaved] = useState<SavedState | null>(null);
   const ready = saved !== null && (fontsLoaded || fontsFailed !== null);
 
   useEffect(() => {
-    void Promise.all([load('session', sessionSchema), loadLock()]).then(([session, lock]) => setSaved({ session, lock }));
+    void loadSavedState().then(setSaved);
   }, []);
 
   useEffect(() => {

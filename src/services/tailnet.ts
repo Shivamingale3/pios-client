@@ -30,7 +30,12 @@ async function stateKey(): Promise<string> {
 /** Turns Tailscale on and waits until it's connected. The key is only needed the first time. */
 export async function connectTailnet(authKey = ''): Promise<void> {
   const options = { hostname: HOSTNAME, authKey, stateKey: await stateKey(), controlUrl: CONTROL_URL };
-  await PiTailnet.start(JSON.stringify(options), LOG_LEVEL);
+  try {
+    await PiTailnet.start(JSON.stringify(options), LOG_LEVEL);
+  } catch (error) {
+    // The Go library says this when the saved login is damaged or its key is another one
+    throw new AppError(String(error).includes('the saved login') ? 'disconnected' : 'unexpected');
+  }
   const startedAt = Date.now();
   let askedSince: number | null = null;
   while (Date.now() - startedAt < CONNECT_TIMEOUT_MS) {
@@ -56,6 +61,7 @@ export interface TailnetRequest {
   url: string;
   headers: Record<string, string>;
   body: string;
+  timeoutMs: number;
 }
 
 export async function requestOverTailnet(request: TailnetRequest): Promise<z.infer<typeof replySchema>> {

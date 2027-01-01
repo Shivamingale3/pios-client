@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	requestTimeout = 30 * time.Second
-	maxBodyBytes   = 1 << 20 // files get their own way in later, so a reply is never this big
+	maxTimeout   = time.Minute
+	maxBodyBytes = 1 << 20 // files get their own way in later, so a reply is never this big
 )
 
 type requestOptions struct {
@@ -20,6 +20,7 @@ type requestOptions struct {
 	URL     string            `json:"url"`
 	Headers map[string]string `json:"headers"`
 	Body    string            `json:"body"`
+	Timeout int64             `json:"timeoutMs"`
 }
 
 type requestReply struct {
@@ -44,15 +45,20 @@ func Request(optionsJSON string) (string, error) {
 	for name, value := range options.Headers {
 		request.Header.Set(name, value)
 	}
+	timeout := time.Duration(options.Timeout) * time.Millisecond
+	if timeout <= 0 || timeout > maxTimeout {
+		return "", errors.New("tailnet: bad timeout")
+	}
 	node, err := currentNode()
 	if err != nil {
 		return "", err
 	}
-	return send(node.HTTPClient(), request)
+	client := node.HTTPClient()
+	client.Timeout = timeout
+	return send(client, request)
 }
 
 func send(client *http.Client, request *http.Request) (string, error) {
-	client.Timeout = requestTimeout
 	// A redirect could carry the login to another machine
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	startedAt := time.Now()

@@ -14,6 +14,9 @@ export function useLock(): LockState {
   return state;
 }
 
+// Unlocking can finish just after the person left, and must not leave the app open
+const isAway = () => AppState.currentState === 'background';
+
 /** Holds the PIN, and locks the app the moment the person leaves it (decision 38). */
 export function LockProvider({ saved, children }: { saved: SavedLock | null; children: ReactNode }) {
   const [lock, setLock] = useState(saved);
@@ -33,6 +36,8 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
       return await work();
     } finally {
       busy.current--;
+      // The person left during it and is still away
+      if (busy.current === 0 && isAway()) setLocked(true);
     }
   }, []);
 
@@ -52,12 +57,13 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
         if (!lock) throw new Error('there is no PIN');
         const result = await appLock.tryPin(lock, pin);
         setLock(result.lock);
-        if (result.correct) setLocked(false);
+        if (result.correct && !isAway()) setLocked(false);
         return result;
       },
       unlockWithBiometrics: async () => {
         if (!lock?.biometrics || !(await withoutLocking(() => askBiometrics('Unlock PiOS')))) return false;
         setLock(await appLock.clearTries(lock));
+        if (isAway()) return false;
         setLocked(false);
         return true;
       },

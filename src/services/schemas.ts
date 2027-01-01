@@ -26,7 +26,6 @@ export const userSchema = z.object({ name: z.string().min(1), role: z.enum(['adm
 export const deviceSchema = z.object({ id: z.string().min(1), name: z.string().min(1) });
 export const meSchema = z.object({ user: userSchema, device: deviceSchema });
 export const loginSchema = meSchema.extend({ token: secret });
-export const healthSchema = z.object({ name: z.literal('PiOS'), version: z.string() });
 export const alertsSchema = z.object({
   alerts: z.array(z.object({ id: z.number().int(), text: z.string(), time: z.iso.datetime() })),
 });

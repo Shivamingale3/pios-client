@@ -2,10 +2,14 @@ import { Platform } from 'react-native';
 import { type z } from 'zod';
 
 import { AppError } from './appError';
-import { alertsSchema, healthSchema, loginSchema, meSchema, problemSchema } from './schemas';
+import { alertsSchema, loginSchema, meSchema, problemSchema } from './schemas';
 import { connectTailnet, requestOverTailnet, type TailnetRequest } from './tailnet';
 import { type AppErrorCode } from '@/types/errors';
 import { type Alert, type Me } from '@/types/session';
+
+const REQUEST_TIMEOUT_MS = 30_000;
+/** Shorter, so Home doesn't say "connected" for long after the connection broke. */
+const CHECK_TIMEOUT_MS = 10_000;
 
 const PROBLEMS: Record<string, AppErrorCode> = {
   code_ended: 'code-ended',
@@ -21,6 +25,7 @@ interface Call<Schema extends z.ZodType> {
   path: string;
   authorization?: string;
   body?: Record<string, string>;
+  timeoutMs?: number;
   schema: Schema;
 }
 
@@ -34,6 +39,7 @@ async function call<Schema extends z.ZodType>(options: Call<Schema>): Promise<z.
     url: options.address + options.path,
     headers,
     body: options.body ? JSON.stringify(options.body) : '',
+    timeoutMs: options.timeoutMs ?? REQUEST_TIMEOUT_MS,
   });
   const content = parseJson(reply.body);
   if (reply.status >= 200 && reply.status < 300) {
@@ -55,10 +61,6 @@ function parseJson(text: string): unknown {
   }
 }
 
-export async function checkHealth(address: string): Promise<void> {
-  await call({ address, method: 'GET', path: '/v1/health', schema: healthSchema });
-}
-
 export function claimCode(address: string, code: string, deviceSecret: string, deviceName: string): Promise<Me> {
   const platform = Platform.OS === 'ios' ? 'ios' : 'android';
   const body = { code, deviceSecret, deviceName, platform };
@@ -76,7 +78,8 @@ export function renameDevice(address: string, token: string, name: string): Prom
 }
 
 export function loadMe(address: string, token: string): Promise<Me> {
-  return call({ address, method: 'GET', path: '/v1/me', authorization: `Bearer ${token}`, schema: meSchema });
+  const authorization = `Bearer ${token}`;
+  return call({ address, method: 'GET', path: '/v1/me', authorization, timeoutMs: CHECK_TIMEOUT_MS, schema: meSchema });
 }
 
 export async function loadAlerts(address: string, token: string): Promise<Alert[]> {

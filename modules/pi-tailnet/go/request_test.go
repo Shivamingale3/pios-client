@@ -12,6 +12,9 @@ import (
 
 func requestJSON(t *testing.T, options requestOptions) string {
 	t.Helper()
+	if options.Timeout == 0 {
+		options.Timeout = 5000
+	}
 	encoded, err := json.Marshal(options)
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +54,7 @@ func TestRequest(t *testing.T) {
 			t.Errorf("%q must fail", address)
 		}
 	}
-	for _, options := range []string{"", requestJSON(t, requestOptions{Method: "B AD", URL: page.URL})} {
+	for _, options := range []string{"", requestJSON(t, requestOptions{Method: "B AD", URL: page.URL}), requestJSON(t, requestOptions{Method: "GET", URL: page.URL, Timeout: -1})} {
 		if _, err := Request(options); err == nil {
 			t.Errorf("%q must fail", options)
 		}

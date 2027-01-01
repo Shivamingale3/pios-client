@@ -28,7 +28,12 @@ export function isWeakPin(pin: string): boolean {
 const hashPin = (pin: string, salt: string) =>
   Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `${salt}:${pin}`);
 
-export const loadLock = () => load('app-lock', savedLockSchema);
+export async function loadLock(): Promise<SavedLock | null> {
+  const lock = await load('app-lock', savedLockSchema);
+  // The phone was restarted: count the wait from then, which is never too short
+  return lock && PiTailnet.uptime() < lock.waitFrom ? { ...lock, waitFrom: 0 } : lock;
+}
+
 export const removeLock = () => remove('app-lock');
 
 // A PIN has a million options, so no hash could protect it on its own. The Keychain or Keystore does.
@@ -47,9 +52,7 @@ export async function setBiometrics(lock: SavedLock, biometrics: boolean): Promi
 
 /** Milliseconds left to wait. It counts phone uptime, so changing the clock doesn't shorten it. */
 export function waitLeft(lock: SavedLock, uptime = PiTailnet.uptime()): number {
-  // After a restart the uptime is lower than when the wait began, so the wait begins again
-  const passed = uptime < lock.waitFrom ? uptime : uptime - lock.waitFrom;
-  return Math.max(0, lock.waitMs - passed);
+  return Math.max(0, lock.waitMs - Math.max(0, uptime - lock.waitFrom));
 }
 
 export interface PinResult {

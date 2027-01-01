@@ -17,6 +17,7 @@ test('logs in with the secret of this phone', async () => {
     url: `${ADDRESS}/v1/login`,
     headers: { Authorization: 'Device secret', 'Content-Type': 'application/json' },
     body: '{"login":"owner","password":"pass"}',
+    timeoutMs: 30_000,
   });
 });
 

@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
 import { useLock } from './LockProvider';
 import { stageOf } from './stage';
@@ -18,47 +18,70 @@ export function useSession(): SessionState {
   return state;
 }
 
-export function SessionProvider({ saved, children }: { saved: Session | null; children: ReactNode }) {
-  const [session, setSession] = useState(saved);
-  const { lock, forget: forgetPin } = useLock();
+type Change = (current: Session | null) => Session | null;
 
-  const keep = useCallback(async (changed: Session) => {
-    await save('session', changed);
-    setSession(changed);
+/** Keeps the session in step with what is saved. Each change starts from the latest one, never from
+ * the one a slow request began with. */
+function useSavedSession(saved: Session | null) {
+  const [session, setSession] = useState(saved);
+  const latest = useRef(saved);
+  const writing = useRef(Promise.resolve());
+
+  const change = useCallback((work: Change): Promise<void> => {
+    latest.current = work(latest.current);
+    setSession(latest.current);
+    const write = () => (latest.current ? save('session', latest.current) : remove('session'));
+    writing.current = writing.current.then(write, write);
+    return writing.current;
   }, []);
+  return [session, change] as const;
+}
+
+export function SessionProvider({ saved, children }: { saved: Session | null; children: ReactNode }) {
+  const [session, change] = useSavedSession(saved);
+  const { lock, forget: forgetPin } = useLock();
 
   const state = useMemo<SessionState>(
     () => ({
       stage: stageOf(session, lock),
       session,
-      startPairing: async (pairing) => setSession(await beginPairing(pairing)),
+      startPairing: async (pairing) => {
+        const begun = await beginPairing(pairing);
+        await change(() => begun);
+      },
       finishPairing: async (onJoined) => {
         if (!session) throw new AppError('unexpected');
-        setSession(await finishPairing(session, onJoined));
+        const paired = await finishPairing(session, onJoined);
+        await change((current) => (current?.deviceSecret === paired.deviceSecret ? paired : current));
       },
       logIn: async (login, password) => {
         if (!session) throw new AppError('unexpected');
         const { token, user, device } = await piApi.logIn(session.address, session.deviceSecret, login, password);
-        await keep({ ...session, token, user, device });
+        await change((current) =>
+          current?.deviceSecret === session.deviceSecret ? { ...current, token, user, device } : current,
+        );
       },
       logOut: async (options) => {
-        if (!session) return;
-        await keep({ ...session, token: undefined, setupDone: session.setupDone && !options.forgetPin });
+        await change(
+          (current) =>
+            current && { ...current, token: undefined, setupDone: current.setupDone && !options.forgetPin },
+        );
         if (options.forgetPin) await forgetPin();
       },
       nameDevice: async (name) => {
-        if (!session?.token) throw new AppError('logged-out');
-        const me = await piApi.renameDevice(session.address, session.token, name);
-        await keep({ ...session, ...me, setupDone: true });
+        const token = session?.token;
+        if (!token) throw new AppError('logged-out');
+        const me = await piApi.renameDevice(session.address, token, name);
+        // Only while still logged in: the person may have tapped "Forgot PIN" in the meantime
+        await change((current) => (current?.token === token ? { ...current, ...me, setupDone: true } : current));
       },
       disconnect: async () => {
-        await remove('session');
+        await change(() => null);
         await forgetPin();
-        setSession(null);
         await forgetTailnet();
       },
     }),
-    [session, lock, keep, forgetPin],
+    [session, lock, change, forgetPin],
   );
   return <SessionContext value={state}>{children}</SessionContext>;
 }

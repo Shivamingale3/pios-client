@@ -49,7 +49,8 @@ test('refuses even the right PIN while waiting, also after the app was closed', 
 });
 
 test('restarting the phone does not shorten the wait', async () => {
-  const lock = await fail(await saveNewPin('246810'), 5);
+  await fail(await saveNewPin('246810'), 5);
   uptime.mockReturnValue(10_000);
-  expect(waitLeft(lock)).toBe(20_000);
+  const lock = await loadLock();
+  expect(lock && waitLeft(lock)).toBe(20_000);
 });

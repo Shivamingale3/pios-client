@@ -8,7 +8,7 @@ import { useSession } from '@/state/SessionProvider';
 import { type ConnectionStates } from '@/types/components';
 import { type Alert } from '@/types/session';
 
-const REFRESH_MS = 15_000;
+const REFRESH_MS = 10_000;
 
 export interface Connection {
   states: ConnectionStates;
@@ -28,7 +28,7 @@ function statesAfter(error: AppError, joined: boolean): ConnectionStates {
   return { ...GOOD, pios: 'bad' };
 }
 
-/** Checks the connection now, every 15 seconds, and when the person comes back to the app. */
+/** Checks the connection now, every 10 seconds, and when the person comes back to the app. */
 export function useConnection(): Connection {
   const { session, logOut } = useSession();
   const [states, setStates] = useState(UNKNOWN);
