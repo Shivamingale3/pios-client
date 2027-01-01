@@ -4,9 +4,9 @@ import { Label } from './Label';
 import { useTheme } from '@/theme/useTheme';
 import { type ButtonProps } from '@/types/components';
 
-export function Button({ title, onPress, quiet = false, disabled = false, busy = false }: ButtonProps) {
+export function Button({ title, onPress, quiet = false, plain = false, disabled = false, busy = false }: ButtonProps) {
   const { colors, unit, tap } = useTheme();
-  const color = quiet ? colors.text : colors.onButton;
+  const color = quiet || plain ? colors.text : colors.onButton;
   return (
     <Pressable
       accessibilityRole="button"
@@ -19,8 +19,8 @@ export function Button({ title, onPress, quiet = false, disabled = false, busy =
         paddingVertical: unit * 2,
         borderRadius: unit * 2.4,
         borderWidth: unit * 0.28,
-        borderColor: quiet ? colors.outline : colors.button,
-        backgroundColor: quiet ? colors.raised : colors.button,
+        borderColor: plain ? 'transparent' : quiet ? colors.outline : colors.button,
+        backgroundColor: plain ? 'transparent' : quiet ? colors.raised : colors.button,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',

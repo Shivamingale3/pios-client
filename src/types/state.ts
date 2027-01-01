@@ -1,4 +1,6 @@
-import { type Pairing, type SavedLock, type Session, type Stage } from './session';
+import { type ConnectionStates } from './components';
+import { type Alert, type Pairing, type SavedLock, type Session, type Stage } from './session';
+import { type AppError } from '@/services/appError';
 import { type PinResult } from '@/services/appLock';
 
 export interface SessionState {
@@ -15,14 +17,27 @@ export interface SessionState {
   disconnect: () => Promise<void>;
 }
 
+/** How asking for a face or fingerprint ended. Interrupted: the phone stopped it, not the person. */
+export type BiometricsResult = 'passed' | 'failed' | 'use-pin' | 'interrupted';
+
 export interface LockState {
   lock: SavedLock | null;
   locked: boolean;
   choosePin: (pin: string) => Promise<void>;
   enableBiometrics: () => Promise<void>;
   unlockWithPin: (pin: string) => Promise<PinResult>;
-  unlockWithBiometrics: () => Promise<boolean>;
+  unlockWithBiometrics: () => Promise<BiometricsResult>;
   forget: () => Promise<void>;
   /** Runs something that opens another app's window, such as the camera question, without locking. */
   withoutLocking: <Result>(work: () => Promise<Result>) => Promise<Result>;
+}
+
+export interface Connection {
+  states: ConnectionStates;
+  error: AppError | null;
+  alerts: Alert[];
+  /** When the Pi last answered, since this login. */
+  seenAt: Date | null;
+  checking: boolean;
+  check: () => Promise<void>;
 }

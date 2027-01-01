@@ -6,13 +6,14 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { LockScreen } from '@/components/LockScreen';
-import { PrivacyCover } from '@/components/PrivacyCover';
+import { LockLayer } from '@/components/lock/LockLayer';
 import { loadSavedState, type SavedState } from '@/services/savedState';
+import { ConnectionProvider } from '@/state/ConnectionProvider';
+import { LandingProvider } from '@/state/LandingProvider';
 import { LockProvider, useLock } from '@/state/LockProvider';
 import { SessionProvider, useSession } from '@/state/SessionProvider';
 import { STAGE_START } from '@/state/stage';
-import { fontFiles } from '@/theme/fonts';
+import { fontFiles } from '@/theme/fontFiles';
 import { useTheme } from '@/theme/useTheme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -56,7 +57,7 @@ function Screens() {
           </Stack.Protected>
         </Stack>
       </View>
-      {locked ? <LockScreen /> : <PrivacyCover />}
+      <LockLayer />
     </View>
   );
 }
@@ -80,7 +81,11 @@ export default function RootLayout() {
       <StatusBar style="auto" />
       <LockProvider saved={saved.lock}>
         <SessionProvider saved={saved.session}>
-          <Screens />
+          <ConnectionProvider>
+            <LandingProvider>
+              <Screens />
+            </LandingProvider>
+          </ConnectionProvider>
         </SessionProvider>
       </LockProvider>
     </SafeAreaProvider>

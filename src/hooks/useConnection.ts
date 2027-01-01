@@ -7,20 +7,25 @@ import { loadAlerts, loadMe } from '@/services/piApi';
 import { connectTailnet } from '@/services/tailnet';
 import { useSession } from '@/state/SessionProvider';
 import { type ConnectionStates } from '@/types/components';
-import { type Alert } from '@/types/session';
+import { type Connection } from '@/types/state';
 
 const REFRESH_MS = 10_000;
 
-export interface Connection {
-  states: ConnectionStates;
-  error: AppError | null;
-  alerts: Alert[];
-  checking: boolean;
-  check: () => Promise<void>;
-}
-
 const UNKNOWN: ConnectionStates = { internet: 'unknown', tailscale: 'unknown', pi: 'unknown', pios: 'unknown' };
 const GOOD: ConnectionStates = { internet: 'good', tailscale: 'good', pi: 'good', pios: 'good' };
+
+/** What the last check found. It belongs to one login, so the next one starts from nothing. */
+interface Found extends Pick<Connection, 'states' | 'error' | 'alerts' | 'seenAt'> {
+  token: string | undefined;
+}
+
+const nothingYet = (token: string | undefined): Found => ({
+  token,
+  states: UNKNOWN,
+  error: null,
+  alerts: [],
+  seenAt: null,
+});
 
 /** Finds the first broken point between this phone and PiOS. */
 function statesAfter(error: AppError, joined: boolean): ConnectionStates {
@@ -30,16 +35,22 @@ function statesAfter(error: AppError, joined: boolean): ConnectionStates {
   return { ...GOOD, pios: 'bad' };
 }
 
-/** Checks the connection now, every 10 seconds, and when the person comes back to the app. */
+/** Keeps the alerts and the time of the last answer, which are still true when the connection breaks. */
+function brokenAfter(last: Found, token: string | undefined, error: AppError, joined: boolean): Found {
+  const known = last.token === token ? last : nothingYet(token);
+  return { ...known, states: statesAfter(error, joined), error };
+}
+
+/** Checks the connection once Home is open: now, every 10 seconds, and when the person comes back to
+ * the app. Used once, by ConnectionProvider. */
 export function useConnection(): Connection {
-  const { session, logOut } = useSession();
-  const [states, setStates] = useState(UNKNOWN);
-  const [error, setError] = useState<AppError | null>(null);
-  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const { stage, session, logOut } = useSession();
   const [checking, setChecking] = useState(false);
   const running = useRef(false);
   const address = session?.address;
-  const token = session?.token;
+  const token = stage === 'home' ? session?.token : undefined;
+  const [saved, setSaved] = useState(() => nothingYet(token));
+  const found = saved.token === token ? saved : nothingYet(token);
 
   const check = useCallback(async () => {
     if (running.current || !address || !token) return;
@@ -50,13 +61,11 @@ export function useConnection(): Connection {
       await connectTailnet();
       joined = true;
       const me = await loadMe(address, token);
-      setAlerts(me.user.role === 'admin' ? await loadAlerts(address, token) : []);
-      setStates(GOOD);
-      setError(null);
+      const alerts = me.user.role === 'admin' ? await loadAlerts(address, token) : [];
+      setSaved({ token, states: GOOD, error: null, alerts, seenAt: new Date() });
     } catch (failure) {
       const problem = toAppError(failure);
-      setStates(statesAfter(problem, joined));
-      setError(problem);
+      setSaved((last) => brokenAfter(last, token, problem, joined));
       if (problem.code === 'logged-out') await logOut({ forgetPin: false });
     } finally {
       running.current = false;
@@ -74,9 +83,7 @@ export function useConnection(): Connection {
     });
     const network = watchNetwork((connected) => {
       if (connected) return void check();
-      const offline = new AppError('offline');
-      setStates(statesAfter(offline, false));
-      setError(offline);
+      setSaved((last) => brokenAfter(last, token, new AppError('offline'), false));
     });
     return () => {
       clearTimeout(first);
@@ -84,7 +91,8 @@ export function useConnection(): Connection {
       listener.remove();
       network.remove();
     };
-  }, [check]);
+  }, [check, token]);
 
-  return { states, error, alerts, checking, check };
+  const { states, error, alerts, seenAt } = found;
+  return { states, error, alerts, seenAt, checking, check };
 }

@@ -13,6 +13,12 @@ const count = (amount: number, unit: string) => `${amount} ${unit}${amount === 1
 
 export const tooManyTries = (milliseconds: number) => `Too many tries. Try again in ${describeWait(milliseconds)}.`;
 
+/** "0:30" or "15:00", for a wait that counts down on the screen. */
+export function describeClock(milliseconds: number): string {
+  const seconds = Math.ceil(milliseconds / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 export const triesLeft = (left: number) => ` ${left} ${left === 1 ? 'try' : 'tries'} left.`;
 
 const MESSAGES: Record<AppErrorCode, string> = {

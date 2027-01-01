@@ -32,7 +32,8 @@ export default function BiometricsScreen() {
   const next = () => router.push('/name-phone');
   const enable = () =>
     run(async () => {
-      if (!(await withoutLocking(() => askBiometrics('Unlock PiOS with your ' + name)))) return;
+      const result = await withoutLocking(() => askBiometrics('Unlock PiOS with your ' + name));
+      if (result !== 'passed') return;
       await enableBiometrics();
       next();
     });

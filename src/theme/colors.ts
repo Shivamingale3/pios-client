@@ -14,10 +14,11 @@ const light: Palette = {
   onButton: '#ffffff',
 };
 
+// Pure black, so an AMOLED screen switches those pixels off (decision 70)
 const dark: Palette = {
-  background: '#08090b',
-  card: '#14161a',
-  raised: '#22252b',
+  background: '#000000',
+  card: '#16181b',
+  raised: '#2a2d32',
   text: '#f3f5f6',
   muted: '#a3a9b1',
   outline: '#474d52',
@@ -38,10 +39,10 @@ export const tints: Record<'light' | 'dark', Record<Tint, { block: string; text:
     unknown: { block: '#cbd3d9', text: '#14191d' },
   },
   dark: {
-    mint: { block: '#115447', text: '#ffffff' },
-    blue: { block: '#17315f', text: '#ffffff' },
-    good: { block: '#0e5a42', text: '#ffffff' },
-    bad: { block: '#9c2a27', text: '#ffffff' },
-    unknown: { block: '#333d45', text: '#ffffff' },
+    mint: { block: '#000000', text: '#ffffff' },
+    blue: { block: '#000000', text: '#ffffff' },
+    good: { block: '#000000', text: '#ffffff' },
+    bad: { block: '#000000', text: '#ffffff' },
+    unknown: { block: '#000000', text: '#ffffff' },
   },
 };

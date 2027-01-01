@@ -49,7 +49,7 @@
           "image": "./assets/splash.png",
           "imageWidth": 120,
           "backgroundColor": "#eff1f3",
-          "dark": { "image": "./assets/splash-dark.png", "backgroundColor": "#08090b" }
+          "dark": { "image": "./assets/splash-dark.png", "backgroundColor": "#000000" }
         }
       ],
       ["expo-build-properties", { "ios": { "deploymentTarget": "16.4" } }]

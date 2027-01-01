@@ -61,11 +61,13 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
         return result;
       },
       unlockWithBiometrics: async () => {
-        if (!lock?.biometrics || !(await withoutLocking(() => askBiometrics('Unlock PiOS')))) return false;
+        if (!lock?.biometrics) return 'use-pin';
+        const result = await withoutLocking(() => askBiometrics('Unlock PiOS'));
+        if (result !== 'passed') return result;
         setLock(await appLock.clearTries(lock));
-        if (isAway()) return false;
+        if (isAway()) return 'interrupted';
         setLocked(false);
-        return true;
+        return 'passed';
       },
       forget: async () => {
         await appLock.removeLock();

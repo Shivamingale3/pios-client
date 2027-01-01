@@ -1,6 +1,8 @@
+import { useContext } from 'react';
 import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
 
 import { palettes } from './colors';
+import { SchemeContext } from './SchemeContext';
 import { type Theme } from '@/types/theme';
 
 const MIN_TEXT = 11;
@@ -9,7 +11,9 @@ const MIN_TAP = Platform.OS === 'ios' ? 44 : 48;
 /** Colours and sizes for this screen. Sizes are a share of it, never fixed (decision 26). */
 export function useTheme(): Theme {
   const { width, height } = useWindowDimensions();
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const forced = useContext(SchemeContext);
+  const phone = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const scheme = forced ?? phone;
   const unit = Math.min(width / 100, height / 200);
   const size = (units: number) => Math.max(MIN_TEXT, unit * units);
   return {
