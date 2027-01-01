@@ -16,7 +16,7 @@ export default function ForgotPasswordScreen() {
     >
       <Label>
         {session?.user?.role === 'admin'
-          ? 'Run “pios admin reset-password” on the Pi.'
+          ? 'Run “sudo -u piosd piosd admin reset-password” on the Pi.'
           : 'Ask the person who runs PiOS to reset your password.'}
       </Label>
     </Screen>

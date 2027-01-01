@@ -20,7 +20,7 @@ export default function ConnectScreen() {
         <Brand />
         <Label kind="headline">Connect this phone to PiOS.</Label>
         <Label color={colors.muted}>No code? Ask the person who runs PiOS.</Label>
-        <Label color={colors.muted}>If that’s you, run “pios admin qr” on the Pi.</Label>
+        <Label color={colors.muted}>If that’s you, run “sudo -u piosd piosd admin qr” on the Pi.</Label>
       </View>
     </Screen>
   );
