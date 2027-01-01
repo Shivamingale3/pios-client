@@ -5,12 +5,14 @@ on:
   # Also on main, so every later PR can reuse what was built there
   push:
     branches: [main]
+  # Started by hand ("Run workflow" on GitHub): builds the Android app
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -39,7 +41,9 @@ jobs:
           npx expo config --type introspect --json > config.json
           jq -e '.ios.infoPlist | .NSCameraUsageDescription and .NSFaceIDUsageDescription and .NSLocalNetworkUsageDescription' config.json
 
+  # Only when started by hand
   android:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -87,6 +91,7 @@ jobs:
 
   # Unsigned iPhone app: it's signed when it's installed, so no Apple account here
   iphone:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
