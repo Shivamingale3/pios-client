@@ -33,6 +33,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:go
+      # iOS closes an app that uses one of these without its text
+      - name: iPhone permission texts
+        run: |
+          npx expo config --type introspect --json > config.json
+          jq -e '.ios.infoPlist | .NSCameraUsageDescription and .NSFaceIDUsageDescription and .NSLocalNetworkUsageDescription' config.json
 
   android:
     runs-on: ubuntu-24.04

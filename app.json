@@ -33,7 +33,7 @@
       "expo-router",
       "expo-font",
       "expo-status-bar",
-      ["expo-secure-store", { "configureAndroidBackup": true, "faceIDPermission": false }],
+      ["expo-secure-store", { "configureAndroidBackup": true, "faceIDPermission": "Unlock PiOS with Face ID." }],
       ["expo-local-authentication", { "faceIDPermission": "Unlock PiOS with Face ID." }],
       [
         "expo-camera",
