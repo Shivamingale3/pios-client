@@ -64,7 +64,9 @@ export function SessionProvider({ saved, children }: { saved: Session | null; ch
       logOut: async (options) => {
         await change(
           (current) =>
-            current && { ...current, token: undefined, setupDone: current.setupDone && !options.forgetPin },
+            current && (options.token === undefined || options.token === current.token)
+              ? { ...current, token: undefined, setupDone: current.setupDone && !options.forgetPin }
+              : current,
         );
         if (options.forgetPin) await forgetPin();
       },

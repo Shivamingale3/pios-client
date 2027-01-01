@@ -19,6 +19,11 @@ export function LockLayer() {
     () => setLayer((now) => (now.round === round && !now.locked ? { ...now, shown: false } : now)),
     [round],
   );
-  if (!layer.shown) return <PrivacyCover />;
-  return <LockScreen key={round} leaving={!locked} onGone={onGone} />;
+  return (
+    <>
+      {layer.shown && <LockScreen key={round} leaving={!locked} onGone={onGone} />}
+      {/* Above the wake as well. Not while locked: Face ID's own window would bring it up */}
+      {!locked && <PrivacyCover />}
+    </>
+  );
 }

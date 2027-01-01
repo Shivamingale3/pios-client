@@ -10,8 +10,9 @@ export interface SessionState {
   startPairing: (pairing: Pairing) => Promise<void>;
   finishPairing: (onJoined: () => void) => Promise<void>;
   logIn: (login: string, password: string) => Promise<void>;
-  /** Back to the login. With forgetPin, the PIN has to be chosen again too. */
-  logOut: (options: { forgetPin: boolean }) => Promise<void>;
+  /** Back to the login. With forgetPin, the PIN has to be chosen again too. With a token, only if that
+   * login is still the current one. */
+  logOut: (options: { forgetPin: boolean; token?: string }) => Promise<void>;
   nameDevice: (name: string) => Promise<void>;
   /** Removes everything about the Pi from this phone, to scan a new code. */
   disconnect: () => Promise<void>;

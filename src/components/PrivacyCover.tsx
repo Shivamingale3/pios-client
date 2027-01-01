@@ -9,7 +9,7 @@ import { SchemeContext } from '@/theme/SchemeContext';
 /** Hides the screen while the person switches apps, so the preview there shows nothing. Black, like
  * the lock screen that follows it. */
 export function PrivacyCover() {
-  const [active, setActive] = useState(true);
+  const [active, setActive] = useState(() => AppState.currentState !== 'inactive' && AppState.currentState !== 'background');
 
   useEffect(() => {
     const listener = AppState.addEventListener('change', (state) => setActive(state === 'active'));

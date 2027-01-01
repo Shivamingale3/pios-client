@@ -21,8 +21,8 @@ No address of any Pi is in this code. The app learns it from the QR that it scan
 | `modules/pi-tailnet` | Tailscale, in Go, with a thin Kotlin and Swift side |
 
 Every pull request builds an unsigned iPhone app (`PiOS-ios`). When only the app's own code changed,
-it goes into the last finished app with the same native parts, which takes a minute; a new library,
-`app.json` or the Go library means a full build. `fingerprint.config.js` says what counts as native. The
+it goes into the last finished app with the same native parts, which takes a minute; any change of the
+packages, `app.json` or the Go library means a full build. `fingerprint.config.js` says what counts as native. The
 Android app is built by starting the workflow by hand.
 
 Credits: `modules/pi-tailnet/THIRD_PARTY_LICENSES.md`.

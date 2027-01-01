@@ -46,15 +46,18 @@ function brokenAfter(last: Found, token: string | undefined, error: AppError, jo
 export function useConnection(): Connection {
   const { stage, session, logOut } = useSession();
   const [checking, setChecking] = useState(false);
-  const running = useRef(false);
+  /** The login that is being checked now. */
+  const running = useRef<string | null>(null);
   const address = session?.address;
   const token = stage === 'home' ? session?.token : undefined;
   const [saved, setSaved] = useState(() => nothingYet(token));
   const found = saved.token === token ? saved : nothingYet(token);
 
   const check = useCallback(async () => {
-    if (running.current || !address || !token) return;
-    running.current = true;
+    if (!address || !token || running.current === token) return;
+    running.current = token;
+    // A newer login may start its own check before this one ends
+    const isCurrent = () => running.current === token;
     setChecking(true);
     let joined = false;
     try {
@@ -62,14 +65,17 @@ export function useConnection(): Connection {
       joined = true;
       const me = await loadMe(address, token);
       const alerts = me.user.role === 'admin' ? await loadAlerts(address, token) : [];
-      setSaved({ token, states: GOOD, error: null, alerts, seenAt: new Date() });
+      if (isCurrent()) setSaved({ token, states: GOOD, error: null, alerts, seenAt: new Date() });
     } catch (failure) {
+      if (!isCurrent()) return;
       const problem = toAppError(failure);
       setSaved((last) => brokenAfter(last, token, problem, joined));
-      if (problem.code === 'logged-out') await logOut({ forgetPin: false });
+      if (problem.code === 'logged-out') await logOut({ forgetPin: false, token });
     } finally {
-      running.current = false;
-      setChecking(false);
+      if (isCurrent()) {
+        running.current = null;
+        setChecking(false);
+      }
     }
   }, [address, token, logOut]);
 
