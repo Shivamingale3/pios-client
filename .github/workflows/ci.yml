@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+  # Also on main, so every later PR can reuse what was built there
+  push:
+    branches: [main]
 
 permissions:
   contents: read
