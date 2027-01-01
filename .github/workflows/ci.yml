@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Lint, types and tests for the app and the Go library
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: modules/pi-tailnet/go/go.mod
+          cache-dependency-path: modules/pi-tailnet/go/go.sum
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:go
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: modules/pi-tailnet/go/go.mod
+          cache-dependency-path: modules/pi-tailnet/go/go.sum
+      - run: npm ci
+      - run: modules/pi-tailnet/scripts/build-go.sh android
+      - run: npx expo prebuild --platform android --no-install
+        env:
+          CI: "1"
+      # Signed with Android's public debug key: fine for trying it, not for releases
+      - name: Build the app
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --console=plain
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PiOS-android
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
+
+  # Unsigned iPhone app: it's signed when it's installed, so no Apple account here
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: modules/pi-tailnet/go/go.mod
+          cache-dependency-path: modules/pi-tailnet/go/go.sum
+      - run: npm ci
+      - run: modules/pi-tailnet/scripts/build-go.sh ios
+      - run: npx expo prebuild --platform ios
+        env:
+          CI: "1"
+      - name: Build the app
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace ios/*.xcworkspace -scheme PiOS -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild.log | grep -E 'error:|\*\* BUILD'
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Package the unsigned IPA
+        run: |
+          mkdir -p ipa/Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/*.app ipa/Payload/
+          cd ipa && zip -qry PiOS.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PiOS-ios
+          path: ipa/PiOS.ipa
+          retention-days: 7

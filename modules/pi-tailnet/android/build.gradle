@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.pitailnet'
+version = '0.0.1'
+
+android {
+  namespace 'expo.modules.pitailnet'
+  defaultConfig {
+    versionCode 1
+    versionName '0.0.1'
+  }
+}
+
+dependencies {
+  // The Go library, built by scripts/build-go.sh
+  implementation project(":${project.name}\$tailnet")
+}
