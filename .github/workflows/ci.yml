@@ -49,14 +49,28 @@ jobs:
           go-version-file: modules/pi-tailnet/go/go.mod
           cache-dependency-path: modules/pi-tailnet/go/go.sum
       - run: npm ci
-      - run: modules/pi-tailnet/scripts/build-go.sh android
+      # Built again only when its own code or Go's version changes
+      - uses: actions/cache@v6
+        id: tailnet
+        with:
+          path: modules/pi-tailnet/android/libs
+          key: tailnet-android-${{ hashFiles('modules/pi-tailnet/go/**', 'modules/pi-tailnet/scripts/build-go.sh') }}
+      - if: steps.tailnet.outputs.cache-hit != 'true'
+        run: modules/pi-tailnet/scripts/build-go.sh android
       - run: npx expo prebuild --platform android --no-install
         env:
           CI: "1"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('package-lock.json', 'app.json') }}
+          restore-keys: gradle-
       # Signed with Android's public debug key: fine for trying it, not for releases
       - name: Build the app
         working-directory: android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --console=plain
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --parallel --build-cache --console=plain
       - uses: actions/upload-artifact@v7
         with:
           name: PiOS-android
@@ -78,7 +92,14 @@ jobs:
           go-version-file: modules/pi-tailnet/go/go.mod
           cache-dependency-path: modules/pi-tailnet/go/go.sum
       - run: npm ci
-      - run: modules/pi-tailnet/scripts/build-go.sh ios
+      # Built again only when its own code or Go's version changes
+      - uses: actions/cache@v6
+        id: tailnet
+        with:
+          path: modules/pi-tailnet/ios/Tailnet.xcframework
+          key: tailnet-ios-${{ hashFiles('modules/pi-tailnet/go/**', 'modules/pi-tailnet/scripts/build-go.sh') }}
+      - if: steps.tailnet.outputs.cache-hit != 'true'
+        run: modules/pi-tailnet/scripts/build-go.sh ios
       - run: npx expo prebuild --platform ios
         env:
           CI: "1"
