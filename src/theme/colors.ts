@@ -10,6 +10,7 @@ const light: Palette = {
   outline: '#b4bcc3',
   good: '#137a49',
   bad: '#c4332d',
+  busy: '#8f5600',
   button: '#14171a',
   onButton: '#ffffff',
 };
@@ -24,6 +25,7 @@ const dark: Palette = {
   outline: '#474d52',
   good: '#56cf97',
   bad: '#ff7069',
+  busy: '#f5b942',
   button: '#f3f5f6',
   onButton: '#101215',
 };
