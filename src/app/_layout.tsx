@@ -18,6 +18,8 @@ import { fontFiles } from '@/theme/fontFiles';
 import { useTheme } from '@/theme/useTheme';
 
 void SplashScreen.preventAutoHideAsync();
+// At once: a slow fade would show the slime twice, as the lock screen's own takes over from there
+SplashScreen.setOptions({ duration: 1, fade: false });
 
 function Screens() {
   const { stage } = useSession();
@@ -55,6 +57,7 @@ function Screens() {
           </Stack.Protected>
           <Stack.Protected guard={stage === 'home'}>
             <Stack.Screen name="home" />
+            <Stack.Screen name="suudo" />
           </Stack.Protected>
         </Stack>
       </View>

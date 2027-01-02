@@ -1,25 +1,36 @@
-import { type View, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, type View, type ViewStyle } from 'react-native';
 import { type AnimatedRef, type AnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
+import { type LivingSlime } from './slime';
+
 export interface Landing {
-  /** Around the Pi on Home. */
+  /** Around the logo in Home's header. */
   spot: AnimatedRef<View>;
-  /** True while the Pi from the lock screen is on its way there, so there are never two. */
+  /** True while the slime from the lock screen is on its way there, so there are never two. */
   taken: SharedValue<boolean>;
 }
 
-export interface WakeFlightOptions extends LockScreenProps {
-  /** Its light comes on. It stays in its place until `leaving`. */
+export interface SlimeFlightOptions {
+  stageRef: AnimatedRef<View>;
+  landed: SharedValue<number>;
+  /** Seconds since it started to wake up. */
+  wake: SharedValue<number>;
+  opening: boolean;
+  /** Its words go, and it wakes up. It stays in its place until `leaving`. */
   waking: boolean;
+  leaving: boolean;
+  onGone: () => void;
 }
 
 export interface LockScreenProps {
+  /** The app was just started: the slime comes out of the opening screen. */
+  opening: boolean;
   /** Unlocked: it wakes up and clears away. */
   leaving: boolean;
   onGone: () => void;
 }
 
-/** `words` fades everything but the drawing out when the app is unlocked. */
+/** `words` fades everything but the slime out when the app is unlocked. */
 interface WordsProps {
   words: AnimatedStyle<ViewStyle>;
 }
@@ -37,35 +48,27 @@ export interface PinPartProps extends WordsProps {
   pin: PinUnlock;
 }
 
-export interface LockMarkProps {
-  /** The Pi for the admin, the logo for family (decision 35). */
-  kind: 'pi' | 'logo';
-  small: boolean;
-  deep: boolean;
-  /** PIN digits entered. */
-  filled: number;
-  leaving: boolean;
-  motion: LockMotion;
-  /** Where it takes off from. */
-  markRef: AnimatedRef<View>;
-  flight: WakeFlight;
+export interface LockStageProps {
+  stageRef: AnimatedRef<View>;
+  slime: LivingSlime;
+  flight: SlimeFlight;
   /** What a tap does, and how a screen reader calls it. */
   label?: string;
   onPress?: () => void;
 }
 
-export interface LockMotion {
-  style: AnimatedStyle<ViewStyle>;
-  glow: SharedValue<number>;
-  shake: () => void;
+export interface SlimeFlight {
+  slime: AnimatedStyle<ViewStyle>;
+  backdrop: AnimatedStyle<ViewStyle>;
+  panel: AnimatedStyle<ViewStyle>;
+  words: AnimatedStyle<ViewStyle>;
+  onStage: (event: LayoutChangeEvent) => void;
 }
 
-export interface WakeFlight {
-  /** 0 asleep, 1 awake. */
-  awake: SharedValue<number>;
-  backdrop: AnimatedStyle<ViewStyle>;
-  words: AnimatedStyle<ViewStyle>;
-  mark: AnimatedStyle<ViewStyle>;
+/** What the slime does along with it. */
+export interface PinUnlockOptions {
+  onDigit: () => void;
+  onWrong: () => void;
 }
 
 export interface PinUnlock {

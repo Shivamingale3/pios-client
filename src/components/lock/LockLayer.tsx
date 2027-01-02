@@ -10,7 +10,7 @@ export function LockLayer() {
   const [layer, setLayer] = useState({ locked, shown: locked, round: 0 });
 
   if (layer.locked !== locked) {
-    // Each lock starts asleep again. Without a PIN ("Forgot PIN") there is nothing to wake up for.
+    // Each lock starts asleep again. Without a PIN ("Forgot PIN") it has nobody to wake up for.
     setLayer({ locked, shown: locked || lock !== null, round: layer.round + (locked ? 1 : 0) });
   }
 
@@ -21,7 +21,7 @@ export function LockLayer() {
   );
   return (
     <>
-      {layer.shown && <LockScreen key={round} leaving={!locked} onGone={onGone} />}
+      {layer.shown && <LockScreen key={round} opening={round === 0} leaving={!locked} onGone={onGone} />}
       {/* Above the wake as well. Not while locked: Face ID's own window would bring it up */}
       {!locked && <PrivacyCover />}
     </>
