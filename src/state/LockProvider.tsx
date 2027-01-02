@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 
 import { useSavedLock } from './useSavedLock';
 import * as appLock from '@/services/appLock';
+import { isHidden } from '@/services/appState';
 import { askBiometrics } from '@/services/biometrics';
 import { type SavedLock } from '@/types/session';
 import { type LockState } from '@/types/state';
@@ -14,9 +15,6 @@ export function useLock(): LockState {
   if (!state) throw new Error('useLock needs a LockProvider');
   return state;
 }
-
-/** In another app, or on the way there: the app switcher and system windows count too. */
-const isHidden = () => AppState.currentState === 'background' || AppState.currentState === 'inactive';
 
 /** Face ID's own window makes the app inactive for a moment, also just after it passed. */
 function untilItsWindowIsGone(): Promise<void> {

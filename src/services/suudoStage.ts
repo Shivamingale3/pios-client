@@ -11,6 +11,9 @@ export const clipOf = (act: ActName): SuudoClip => acts[act];
 /** An action that ends by itself, once what it waited for is there. */
 const canEnd = (act: ActName): boolean => clipOf(act).parts.at(-1)?.repeats === false;
 
+/** It plays to its end now: then it has to say so before anything else can follow. */
+export const isEnding = ({ act, done }: Playing): boolean => isIntro(act) || (canEnd(act) && done > 0);
+
 /** What is on the stage now. `done`: how many of its repeating parts are over. */
 export interface Playing {
   act: ActName;

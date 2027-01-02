@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { afterEnd, afterWish, firstAct, longestEnd, type Playing, startsAgain } from '@/services/suudoStage';
+import { afterEnd, afterWish, firstAct, isEnding, longestEnd, type Playing, startsAgain } from '@/services/suudoStage';
 import { type StageLayer, type SuudoProps } from '@/types/suudo';
 
 /** As long as one action fades into the next. */
@@ -45,7 +45,7 @@ export function useSuudoStage({ act, notes = 1, wakes = false }: Omit<SuudoProps
   }, [started, layers.length]);
 
   // A video that doesn't open or stops must not hold up the next action
-  const ending = current && (current.act === 'waking' || current.act === 'rising' || (current.act !== act && current.done > 0)) ? current : null;
+  const ending = current && isEnding(current) ? current : null;
   const endingId = ending?.id;
   const endsIn = ending ? longestEnd(ending.act) : 0;
   useEffect(() => {

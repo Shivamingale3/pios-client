@@ -98,7 +98,7 @@ function Disk({ disk, still }: { disk: DiskReading; still: boolean }) {
 function Choices({ all, chosen, onChoose }: { all: Choice[]; chosen: string; onChoose: (series: string) => void }) {
   const { colors, unit, tap, text } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', padding: unit * 0.7, borderRadius: unit * 5, backgroundColor: colors.card }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: unit * 0.7, borderRadius: unit * 5, backgroundColor: colors.card }}>
       {all.map(({ series, label }) => {
         const on = series === chosen;
         return (
@@ -107,7 +107,7 @@ function Choices({ all, chosen, onChoose }: { all: Choice[]; chosen: string; onC
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             onPress={() => onChoose(series)}
-            style={{ flex: 1, minHeight: tap, alignItems: 'center', justifyContent: 'center', borderRadius: unit * 4.3, backgroundColor: on ? colors.button : 'transparent' }}
+            style={{ flexGrow: 1, flexBasis: '30%', minHeight: tap, alignItems: 'center', justifyContent: 'center', borderRadius: unit * 4.3, backgroundColor: on ? colors.button : 'transparent' }}
           >
             <Text style={{ textAlign: 'center', color: on ? colors.onButton : colors.muted, fontFamily: fonts.strong, fontSize: text.small }}>{label}</Text>
           </Pressable>

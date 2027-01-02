@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useHistories } from './useHistories';
+import { isHidden } from '@/services/appState';
 import { AppError, toAppError } from '@/services/appError';
 import { watchNetwork } from '@/services/network';
 import { loadMe, loadReadings } from '@/services/piApi';
@@ -61,13 +62,16 @@ export function useConnection(): Connection {
   const check = useCallback((): Promise<void> => {
     if (!address || !token) return Promise.resolve();
     if (running.current?.token === token) return running.current.check;
-    // A newer login may start its own check before this one ends
-    const isCurrent = () => running.current?.token === token;
+    const entry = { token, check: Promise.resolve() };
+    // A newer login, or losing the network, makes this one worthless before it ends
+    const isCurrent = () => running.current === entry;
     const ask = async () => {
       let joined = false;
       try {
         await connectTailnet();
         joined = true;
+        // The person left while Tailscale was starting. Coming back asks again
+        if (isHidden() || !isCurrent()) return;
         const asked = Date.now();
         const readings = role === 'admin' ? await loadReadings(address, token) : null;
         if (!readings) await loadMe(address, token);
@@ -83,24 +87,25 @@ export function useConnection(): Connection {
         if (isCurrent()) running.current = null;
       }
     };
-    const entry = { token, check: Promise.resolve() };
     running.current = entry;
     entry.check = ask();
     return entry.check;
   }, [address, token, role, logOut]);
 
   useEffect(() => {
+    let asked = false;
     const checkIfSeen = () => {
-      if (AppState.currentState !== 'background') void check();
+      // Once under the lock, so the readings are there when it opens, and then not until it does
+      if (isHidden() || (locked && asked)) return;
+      asked = true;
+      void check();
     };
-    // Also once under the lock, so the readings are there when it opens
     const first = setTimeout(checkIfSeen, 0);
     const timer = locked ? undefined : setInterval(checkIfSeen, REFRESH_MS[role]);
-    const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void check();
-    });
+    const listener = AppState.addEventListener('change', checkIfSeen);
     const network = watchNetwork((connected) => {
       if (connected) return checkIfSeen();
+      running.current = null;
       setSaved((last) => brokenAfter(last, token, new AppError('offline'), false));
     });
     return () => {

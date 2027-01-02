@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { isHidden } from '@/services/appState';
 import { useSharedConnection } from '@/state/ConnectionProvider';
 import { useLock } from '@/state/LockProvider';
 import { type KnownHistory } from '@/types/readings';
@@ -17,11 +18,16 @@ export function useHistory(series: string | null): KnownHistory {
 
   useEffect(() => {
     if (series === null || locked || !reachable) return;
-    void loadHistory(series);
-    const timer = setInterval(() => {
-      if (AppState.currentState === 'active') void loadHistory(series);
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
+    const ask = () => {
+      if (!isHidden()) void loadHistory(series);
+    };
+    ask();
+    const timer = setInterval(ask, REFRESH_MS);
+    const listener = AppState.addEventListener('change', ask);
+    return () => {
+      clearInterval(timer);
+      listener.remove();
+    };
   }, [series, locked, reachable, loadHistory]);
 
   return (series !== null && histories[series]) || NOTHING;

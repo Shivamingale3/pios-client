@@ -23,9 +23,9 @@ export function graphOf(history: History): Graph | null {
   const together = Math.ceil(values.length / MOST_POINTS);
   const points: GraphPoint[] = [];
   for (let index = 0; index < values.length; index += together) {
-    const some = known(values.slice(index, index + together));
+    const some = values.slice(index, index + together);
     const last = Math.min(index + together, values.length) - 1;
-    points.push({ time: start + last * step, value: some.length > 0 ? mean(some) : null });
+    points.push({ time: start + last * step, value: some.includes(null) ? null : mean(known(some)) });
   }
   return {
     points,

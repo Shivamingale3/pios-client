@@ -30,7 +30,7 @@ export type ReadingKind = 'cpu' | 'temperature' | 'memory' | 'network' | 'storag
 export interface GraphPoint {
   /** Milliseconds, as in Date. */
   time: number;
-  /** Null while the Pi was off. */
+  /** Null when the Pi was off during a part of it. */
   value: number | null;
 }
 
