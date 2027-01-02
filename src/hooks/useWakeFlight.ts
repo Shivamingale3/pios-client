@@ -18,23 +18,20 @@ import { type WakeFlight, type WakeFlightOptions } from '@/types/lock';
 const LAND_MS = 580;
 const LIFT_MS = 330;
 const WORDS_MS = 100;
-const WAKE_MS = 140;
 
-/** The way out of the lock screen: the drawing wakes, and once the app is unlocked it glides to its place on Home if it has one
- * there. Otherwise it lifts away. The screen below can already be used from the start. */
+/** The way out of the lock screen: the words go, and once the app is unlocked Suudo glides to its
+ * place on Home, waking up on the way. On any other screen it lifts away. The screen below can already be used from the start. */
 export function useWakeFlight({ waking, leaving, onGone }: WakeFlightOptions): [AnimatedRef<View>, WakeFlight] {
-  const { spot, taken } = useLanding();
+  const { spot, inSight, taken } = useLanding();
   const { height } = useWindowDimensions();
   const markRef = useAnimatedRef<View>();
-  const awake = useSharedValue(0);
   const words = useSharedValue(1);
   const progress = useSharedValue(0);
   const path = useSharedValue({ lands: false, x: 0, y: 0, scale: 1 });
 
   useEffect(() => {
     words.set(withTiming(waking ? 0 : 1, { duration: WORDS_MS }));
-    awake.set(withTiming(waking ? 1 : 0, { duration: WAKE_MS }));
-  }, [waking, words, awake]);
+  }, [waking, words]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -42,7 +39,7 @@ export function useWakeFlight({ waking, leaving, onGone }: WakeFlightOptions): [
       'worklet';
       const from = measure(markRef);
       const to = measure(spot);
-      const lands = !!from && !!to && to.width > 0 && to.pageY >= 0 && to.pageY + to.height <= height;
+      const lands = inSight.get() && !!from && !!to && to.width > 0 && to.pageY >= 0 && to.pageY + to.height <= height;
       if (lands) {
         path.set({
           lands,
@@ -61,7 +58,7 @@ export function useWakeFlight({ waking, leaving, onGone }: WakeFlightOptions): [
       );
     });
     return () => taken.set(false);
-  }, [leaving, height, markRef, spot, taken, path, progress, onGone]);
+  }, [leaving, height, markRef, spot, inSight, taken, path, progress, onGone]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.get() }));
   const wordsStyle = useAnimatedStyle(() => ({ opacity: words.get() }));
@@ -79,5 +76,5 @@ export function useWakeFlight({ waking, leaving, onGone }: WakeFlightOptions): [
       transform: [{ translateX: 0 }, { translateY: -30 * done }, { scale: 1 - 0.1 * done }],
     };
   });
-  return [markRef, { awake, backdrop: backdropStyle, words: wordsStyle, mark: markStyle }];
+  return [markRef, { backdrop: backdropStyle, words: wordsStyle, mark: markStyle }];
 }

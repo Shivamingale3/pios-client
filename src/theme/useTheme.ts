@@ -15,13 +15,13 @@ export function useTheme(): Theme {
   const phone = useColorScheme() === 'dark' ? 'dark' : 'light';
   const scheme = forced ?? phone;
   const unit = Math.min(width / 100, height / 200);
-  const size = (units: number) => Math.max(MIN_TEXT, unit * units);
+  const size = (units: number, smallest = MIN_TEXT) => Math.max(smallest, unit * units);
   return {
     scheme,
     colors: palettes[scheme],
     unit,
     tap: Math.max(MIN_TAP, width * 0.115),
     edge: width * 0.05,
-    text: { body: size(3.65), title: size(6.4), headline: size(8), brand: size(6), digit: size(6) },
+    text: { small: size(3.3), body: size(3.65), page: size(5, 17), title: size(6.4), headline: size(8), brand: size(6), digit: size(6) },
   };
 }

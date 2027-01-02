@@ -28,7 +28,7 @@ export const withRepeat = <Value>(animation: Value) => animation;
 export const withSequence = <Value>(...steps: Value[]) => steps.at(-1);
 
 const line = (value: number) => value;
-export const Easing = { linear: line, ease: line, inOut: () => line, bezier: () => line };
+export const Easing = { linear: line, ease: line, in: () => line, inOut: () => line, bezier: () => line };
 export const FadeIn = { duration: () => undefined };
 
 const same = <Props>(component: ComponentType<Props>) => component;

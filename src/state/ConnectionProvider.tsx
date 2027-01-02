@@ -5,7 +5,7 @@ import { type Connection } from '@/types/state';
 
 const ConnectionContext = createContext<Connection | null>(null);
 
-/** The same answer for Home and for the Pi that wakes up on the lock screen. */
+/** The same answer for Home and for the pages behind it. */
 export function useSharedConnection(): Connection {
   const connection = useContext(ConnectionContext);
   if (!connection) throw new Error('useSharedConnection needs a ConnectionProvider');

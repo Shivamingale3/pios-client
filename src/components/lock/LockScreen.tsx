@@ -14,16 +14,14 @@ import { usePinUnlock } from '@/hooks/usePinUnlock';
 import { useWakeFlight } from '@/hooks/useWakeFlight';
 import { feelWake } from '@/services/haptics';
 import { useLock } from '@/state/LockProvider';
-import { useSession } from '@/state/SessionProvider';
 import { palettes } from '@/theme/colors';
 import { SchemeContext } from '@/theme/SchemeContext';
 import { type LockScreenProps } from '@/types/lock';
 
-/** Covers the whole app until the person unlocks it: "Your Pi wakes up" (decisions 67 and 69). */
+/** Covers the whole app until the person unlocks it: Suudo sleeps there, and wakes up (decisions 67, 69 and 87). */
 export function LockScreen({ leaving, onGone }: LockScreenProps) {
   const { lock, waking: passed } = useLock();
   const waking = passed || leaving;
-  const { session } = useSession();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const canUseBiometrics = lock?.biometrics === true;
@@ -35,7 +33,6 @@ export function LockScreen({ leaving, onGone }: LockScreenProps) {
   const biometrics = { ...asked, checking: asked.checking || waking };
   const [markRef, flight] = useWakeFlight({ waking, leaving, onGone });
   const motion = useLockMotion({
-    breathing: !usePin && !biometrics.checking,
     checking: biometrics.checking && !waking,
   });
   const pin = usePinUnlock(motion.shake);
@@ -85,10 +82,8 @@ export function LockScreen({ leaving, onGone }: LockScreenProps) {
           <LockHeader words={flight.words} onBack={usePin && canUseBiometrics ? () => setUsePin(false) : undefined} />
           <View style={{ flexGrow: 1, justifyContent: 'center', paddingVertical: height * 0.01, zIndex: 1 }}>
             <LockMark
-              kind={session?.user?.role === 'admin' ? 'pi' : 'logo'}
               small={usePin}
               deep={usePin && pin.waitMs > 0}
-              filled={usePin ? pin.filled : 0}
               leaving={leaving}
               motion={motion}
               markRef={markRef}

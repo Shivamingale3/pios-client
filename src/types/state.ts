@@ -1,5 +1,6 @@
 import { type ConnectionStates } from './components';
-import { type Alert, type Pairing, type SavedLock, type Session, type Stage } from './session';
+import { type Histories, type Readings } from './readings';
+import { type Pairing, type SavedLock, type Session, type Stage } from './session';
 import { type AppError } from '@/services/appError';
 import { type PinResult } from '@/services/appLock';
 
@@ -38,9 +39,14 @@ export interface LockState {
 export interface Connection {
   states: ConnectionStates;
   error: AppError | null;
-  alerts: Alert[];
+  /** The last ones, also when the connection broke after them. Null before the first, and for family. */
+  readings: Readings | null;
   /** When the Pi last answered, since this login. */
   seenAt: Date | null;
-  checking: boolean;
+  /** How long PiOS took for its last answer. */
+  answerMs: number | null;
+  /** Asks now, or waits for the check that is already running. */
   check: () => Promise<void>;
+  histories: Histories;
+  loadHistory: (series: string) => Promise<void>;
 }

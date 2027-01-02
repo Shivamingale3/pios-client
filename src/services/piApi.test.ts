@@ -1,6 +1,6 @@
 import { PiTailnet } from '@pi-tailnet';
 
-import { claimCode, loadAlerts, logIn } from './piApi';
+import { claimCode, loadMe, logIn } from './piApi';
 
 const request = jest.mocked(PiTailnet.request);
 const ADDRESS = 'http://100.64.0.1:4200';
@@ -40,16 +40,11 @@ test.each([
 
 test('handles no connection', async () => {
   request.mockRejectedValueOnce(new Error('tailnet: no answer'));
-  await expect(loadAlerts(ADDRESS, token)).rejects.toMatchObject({ code: 'no-answer' });
-});
-
-test('reads the alerts that Go writes', async () => {
-  answer(200, { alerts: [{ id: 1, text: 'hi', time: '2027-01-01T14:00:00.123Z' }] });
-  expect(await loadAlerts(ADDRESS, token)).toHaveLength(1);
+  await expect(loadMe(ADDRESS, token)).rejects.toMatchObject({ code: 'no-answer' });
 });
 
 test('turns Tailscale on before every request, because the app may just have started', async () => {
-  answer(200, { alerts: [] });
-  await loadAlerts(ADDRESS, token);
+  answer(200, me);
+  await loadMe(ADDRESS, token);
   expect(PiTailnet.start).toHaveBeenCalled();
 });

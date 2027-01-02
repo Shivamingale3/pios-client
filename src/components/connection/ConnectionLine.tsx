@@ -1,20 +1,18 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { cancelAnimation, Easing, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { ConnectionPoint } from './ConnectionPoint';
 import { ConnectionWire } from './ConnectionWire';
-import { POINT_KEYS, pointLooks, PULSE_MS } from '@/services/lightPulse';
+import { POINT_KEYS, POINT_NAMES, pointLooks, PULSE_MS } from '@/services/lightPulse';
 import { useTheme } from '@/theme/useTheme';
 import { type ConnectionLineProps, type LinkState } from '@/types/components';
-import { type PointKey } from '@/types/connection';
 
-const NAMES: Record<PointKey, string> = { internet: 'Internet', tailscale: 'Tailscale', pi: 'Pi', pios: 'PiOS' };
 const SPOKEN: Record<LinkState, string> = { good: 'connected', bad: 'not connected', unknown: 'unknown' };
 
 /** The way from this phone to PiOS, on its own card (decision 28). A light runs along it, as far as the
  * connection really works (decision 73). */
-export function ConnectionLine({ states }: ConnectionLineProps) {
+export function ConnectionLine({ states, onPress }: ConnectionLineProps) {
   const { colors, unit } = useTheme();
   const clock = useSharedValue(0);
   const looks = pointLooks(states);
@@ -26,9 +24,10 @@ export function ConnectionLine({ states }: ConnectionLineProps) {
   }, [clock]);
 
   return (
-    <View
-      accessible
-      accessibilityLabel={`Connection: ${POINT_KEYS.map((key) => `${NAMES[key]} ${SPOKEN[states[key]]}`).join(', ')}`}
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      accessibilityLabel={`Connection: ${POINT_KEYS.map((key) => `${POINT_NAMES[key]} ${SPOKEN[states[key]]}`).join(', ')}`}
       style={{
         flexDirection: 'row',
         paddingHorizontal: unit,
@@ -54,10 +53,10 @@ export function ConnectionLine({ states }: ConnectionLineProps) {
                 />
               </View>
             )}
-            <ConnectionPoint point={key} name={NAMES[key]} look={looks[key]} size={size} clock={clock} index={index} />
+            <ConnectionPoint point={key} name={POINT_NAMES[key]} look={looks[key]} size={size} clock={clock} index={index} />
           </View>
         );
       })}
-    </View>
+    </Pressable>
   );
 }

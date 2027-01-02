@@ -1,4 +1,7 @@
 import { webcrypto as mockWebcrypto } from 'node:crypto';
+import { useEffect as mockUseEffect } from 'react';
+
+import { type SuudoActionProps } from '@/types/suudo';
 
 // The phone's own parts, replaced with small ones that behave the same
 const mockStored = new Map<string, string>();
@@ -45,6 +48,14 @@ jest.mock('@pi-tailnet', () => ({
     forget: jest.fn(async () => undefined),
     hasFolder: jest.fn(() => true),
     uptime: jest.fn(() => 1_000_000),
+  },
+}));
+
+// Its videos need a real phone. Here its first picture is there at once
+jest.mock('@/components/suudo/SuudoAction', () => ({
+  SuudoAction: ({ onStart }: SuudoActionProps) => {
+    mockUseEffect(onStart, [onStart]);
+    return null;
   },
 }));
 

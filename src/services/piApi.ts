@@ -2,10 +2,11 @@ import { Platform } from 'react-native';
 import { type z } from 'zod';
 
 import { AppError } from './appError';
-import { alertsSchema, loginSchema, meSchema, problemSchema } from './schemas';
+import { historySchema, loginSchema, meSchema, problemSchema, readingsSchema } from './schemas';
 import { connectTailnet, requestOverTailnet, type TailnetRequest } from './tailnet';
 import { type AppErrorCode } from '@/types/errors';
-import { type Alert, type Me } from '@/types/session';
+import { type History, type Readings } from '@/types/readings';
+import { type Me } from '@/types/session';
 
 const REQUEST_TIMEOUT_MS = 30_000;
 /** Shorter, so Home doesn't say "connected" for long after the connection broke. */
@@ -82,7 +83,15 @@ export function loadMe(address: string, token: string): Promise<Me> {
   return call({ address, method: 'GET', path: '/v1/me', authorization, timeoutMs: CHECK_TIMEOUT_MS, schema: meSchema });
 }
 
-export async function loadAlerts(address: string, token: string): Promise<Alert[]> {
+/** Only for the admin. */
+export function loadReadings(address: string, token: string): Promise<Readings> {
   const authorization = `Bearer ${token}`;
-  return (await call({ address, method: 'GET', path: '/v1/alerts', authorization, schema: alertsSchema })).alerts;
+  return call({ address, method: 'GET', path: '/v1/readings', authorization, timeoutMs: CHECK_TIMEOUT_MS, schema: readingsSchema });
+}
+
+/** The last day of one reading. */
+export function loadHistory(address: string, token: string, series: string): Promise<History> {
+  const authorization = `Bearer ${token}`;
+  const path = `/v1/readings/history?series=${encodeURIComponent(series)}`;
+  return call({ address, method: 'GET', path, authorization, timeoutMs: CHECK_TIMEOUT_MS, schema: historySchema });
 }
