@@ -50,16 +50,14 @@ export function LockMark({ kind, small, deep, filled, leaving, motion, markRef, 
 function WakingPebble({ filled, leaving, motion, flight }: Pick<LockMarkProps, 'filled' | 'leaving' | 'motion' | 'flight'>) {
   const connection = useSharedConnection();
   const asleep = useAnimatedStyle(() => ({ opacity: 1 - flight.awake.get() }));
-  // No air before it starts to wake
   const awake = useAnimatedStyle(() => ({ opacity: flight.awake.get() > 0 ? 1 : 0 }));
   return (
     <>
-      {leaving && (
-        <Animated.View style={awake}>
-          <Pebble face={pebbleFace(connection)} />
-        </Animated.View>
-      )}
-      <Animated.View style={[leaving && StyleSheet.absoluteFill, asleep]}>
+      {/* Ready from the start, so waking takes no time. Nothing about the real Pi before the app is open */}
+      <Animated.View style={awake}>
+        <Pebble face={leaving ? pebbleFace(connection) : null} />
+      </Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, asleep]}>
         <SleepingPebble filled={filled} glow={motion.glow} />
       </Animated.View>
     </>

@@ -34,6 +34,7 @@ function untilItsWindowIsGone(): Promise<void> {
 export function LockProvider({ saved, children }: { saved: SavedLock | null; children: ReactNode }) {
   const [lock, change] = useSavedLock(saved);
   const [locked, setLocked] = useState(saved !== null);
+  const [waking, setWaking] = useState(false);
   const busy = useRef(0);
   const timesLeft = useRef(0);
 
@@ -66,17 +67,20 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
   /** A check can finish after the person left, even after they came back. Then the app stays locked. */
   const startUnlocking = useCallback(() => {
     const before = timesLeft.current;
-    return () => {
-      if (timesLeft.current !== before || isHidden()) return false;
+    const stayed = () => timesLeft.current === before && AppState.currentState !== 'background';
+    const unlock = () => {
+      if (!stayed() || isHidden()) return false;
       setLocked(false);
       return true;
     };
+    return { stayed, unlock };
   }, []);
 
   const state = useMemo<LockState>(
     () => ({
       lock,
       locked: locked && lock !== null,
+      waking,
       withoutLocking,
       choosePin: async (pin) => {
         await change(async () => ({ lock: await appLock.saveNewPin(pin), result: undefined }));
@@ -88,7 +92,7 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
           result: undefined,
         })),
       unlockWithPin: async (pin) => {
-        const unlock = startUnlocking();
+        const { unlock } = startUnlocking();
         const result = await change(async (current) => {
           if (!current) throw new Error('there is no PIN');
           const tried = await appLock.tryPin(current, pin);
@@ -99,7 +103,7 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
       },
       unlockWithBiometrics: async () => {
         if (!lock?.biometrics) return 'use-pin';
-        const unlock = startUnlocking();
+        const { stayed, unlock } = startUnlocking();
         const asked = await withoutLocking(() => askBiometrics('Unlock PiOS'));
         if (asked !== 'passed') return asked;
         const isSamePin = await change(async (current) =>
@@ -107,8 +111,12 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
             ? { lock: await appLock.clearTries(current), result: true }
             : { lock: current, result: false },
         );
+        if (!isSamePin || !stayed()) return 'interrupted';
+        // That window takes a moment to close, so the lock screen starts to wake under it
+        setWaking(true);
         await untilItsWindowIsGone();
-        return isSamePin && unlock() ? 'passed' : 'interrupted';
+        setWaking(false);
+        return unlock() ? 'passed' : 'interrupted';
       },
       forget: async () => {
         await change(async () => {
@@ -118,7 +126,7 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
         setLocked(false);
       },
     }),
-    [lock, locked, change, startUnlocking, withoutLocking],
+    [lock, locked, waking, change, startUnlocking, withoutLocking],
   );
   return <LockContext value={state}>{children}</LockContext>;
 }

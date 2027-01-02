@@ -24,6 +24,8 @@ export type BiometricsResult = 'passed' | 'failed' | 'use-pin' | 'interrupted';
 export interface LockState {
   lock: SavedLock | null;
   locked: boolean;
+  /** A face or fingerprint passed. The app is still locked until the phone's own window is gone. */
+  waking: boolean;
   choosePin: (pin: string) => Promise<void>;
   enableBiometrics: () => Promise<void>;
   unlockWithPin: (pin: string) => Promise<PinResult>;

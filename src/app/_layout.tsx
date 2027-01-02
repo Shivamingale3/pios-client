@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LockLayer } from '@/components/lock/LockLayer';
@@ -78,6 +79,8 @@ export default function RootLayout() {
   if (!ready) return null;
   return (
     <SafeAreaProvider>
+      {/* PiOS always moves, whatever the phone's "Reduce Motion" says (decision 71) */}
+      <ReducedMotionConfig mode={ReduceMotion.Never} />
       <StatusBar style="auto" />
       <LockProvider saved={saved.lock}>
         <SessionProvider saved={saved.session}>

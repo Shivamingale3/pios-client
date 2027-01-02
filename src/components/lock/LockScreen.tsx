@@ -21,7 +21,8 @@ import { type LockScreenProps } from '@/types/lock';
 
 /** Covers the whole app until the person unlocks it: "Your Pi wakes up" (decisions 67 and 69). */
 export function LockScreen({ leaving, onGone }: LockScreenProps) {
-  const { lock } = useLock();
+  const { lock, waking: passed } = useLock();
+  const waking = passed || leaving;
   const { session } = useSession();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -29,16 +30,22 @@ export function LockScreen({ leaving, onGone }: LockScreenProps) {
   const [usePin, setUsePin] = useState(!canUseBiometrics);
   const showPin = useCallback(() => setUsePin(true), []);
 
-  const biometrics = useBiometricUnlock({ enabled: !usePin, onUsePin: showPin });
-  const [markRef, flight] = useWakeFlight({ leaving, onGone });
+  const asked = useBiometricUnlock({ enabled: !usePin, onUsePin: showPin });
+  // Its words stay the same while they fade out
+  const biometrics = { ...asked, checking: asked.checking || waking };
+  const [markRef, flight] = useWakeFlight({ waking, leaving, onGone });
   const motion = useLockMotion({
-    breathing: !usePin && !biometrics.checking && !leaving,
-    checking: biometrics.checking && !leaving,
+    breathing: !usePin && !biometrics.checking,
+    checking: biometrics.checking && !waking,
   });
   const pin = usePinUnlock(motion.shake);
 
   useEffect(() => {
-    if (leaving) return feelWake();
+    if (waking) feelWake();
+  }, [waking]);
+
+  useEffect(() => {
+    if (leaving) return;
     Keyboard.dismiss();
     // Back leaves the app, as on any phone's lock; it never reaches the screens below
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -52,7 +59,9 @@ export function LockScreen({ leaving, onGone }: LockScreenProps) {
     <SchemeContext value="dark">
       {!leaving && <StatusBar style="light" />}
       <View
-        style={[StyleSheet.absoluteFill, { pointerEvents: leaving ? 'none' : 'auto' }]}
+        testID="lock"
+        // While it only wakes, the app is still locked: touches stop here, and its buttons are off
+        style={[StyleSheet.absoluteFill, { pointerEvents: leaving ? 'none' : waking ? 'box-only' : 'auto' }]}
         accessibilityViewIsModal={!leaving}
         accessibilityElementsHidden={leaving}
         importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}

@@ -6,7 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LockLayer } from './LockLayer';
 import { saveNewPin, setBiometrics } from '@/services/appLock';
-import { feelWrong } from '@/services/haptics';
+import { feelWake, feelWrong } from '@/services/haptics';
 import { ConnectionProvider } from '@/state/ConnectionProvider';
 import { LandingProvider } from '@/state/LandingProvider';
 import { LockProvider } from '@/state/LockProvider';
@@ -26,6 +26,7 @@ const sessionOf = (role: 'admin' | 'family'): Session => ({
 });
 
 beforeEach(() => {
+  jest.mocked(feelWake).mockClear();
   jest.mocked(getEnrolledLevelAsync).mockResolvedValue(SecurityLevel.BIOMETRIC_STRONG);
   AppState.currentState = 'active';
 });
@@ -76,6 +77,20 @@ test('asks for the face by itself, and offers the PIN when the person wants it',
   await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
   await waitFor(() => expect(screen.getByText('Unlock PiOS')).toBeTruthy());
   expect(authenticateAsync).toHaveBeenCalledTimes(1);
+});
+
+test('while it wakes under the face prompt it says nothing about the Pi and lets no touch through', async () => {
+  jest.mocked(authenticateAsync).mockImplementationOnce(async () => {
+    AppState.currentState = 'inactive';
+    return { success: true };
+  });
+  await open(await setBiometrics(await saveNewPin(PIN), true));
+  await waitFor(() => expect(feelWake).toHaveBeenCalledTimes(1));
+  expect(screen.getByText('PiOS locked')).toBeTruthy();
+  expect(screen.queryByLabelText(/Your Pi/)).toBeNull();
+  expect(screen.getByTestId('lock')).toHaveStyle({ pointerEvents: 'box-only' });
+  await fireEvent.press(screen.getByText('Use PIN'));
+  expect(screen.queryByText('Enter PIN')).toBeNull();
 });
 
 test('too many wrong PINs count down and turn the keys off', async () => {

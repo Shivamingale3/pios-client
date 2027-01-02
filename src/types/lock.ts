@@ -8,6 +8,11 @@ export interface Landing {
   taken: SharedValue<boolean>;
 }
 
+export interface WakeFlightOptions extends LockScreenProps {
+  /** Its light comes on. It stays in its place until `leaving`. */
+  waking: boolean;
+}
+
 export interface LockScreenProps {
   /** Unlocked: it wakes up and clears away. */
   leaving: boolean;

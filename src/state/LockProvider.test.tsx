@@ -76,6 +76,19 @@ test('nor does a face that passed just before the person left', async () => {
   expect(app.current.locked).toBe(true);
 });
 
+test('nor does it wake the lock screen after that', async () => {
+  const app = await open(await withFace());
+  const release = holdSave();
+  await act(async () => {
+    const unlocking = app.current.unlockWithBiometrics();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    (['background', 'active', 'inactive'] as const).forEach(changeAppState);
+    release();
+    expect(await unlocking).toBe('interrupted');
+  });
+  expect(app.current).toMatchObject({ waking: false, locked: true });
+});
+
 test('a face that passes late never brings back a forgotten PIN', async () => {
   const app = await open(await withFace());
   const pass = holdFace();
@@ -113,6 +126,22 @@ test('opens only once the face prompt is gone', async () => {
     expect(await unlocking).toBe('passed');
   });
   expect(app.current.locked).toBe(false);
+});
+
+test.each(['active', 'background'] as const)('wakes under the face prompt, but stays locked until it is %s', async (next) => {
+  const app = await open(await withFace());
+  let unlocking: Promise<unknown> = Promise.resolve();
+  await act(async () => {
+    changeAppState('inactive');
+    unlocking = app.current.unlockWithBiometrics();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+  expect(app.current).toMatchObject({ waking: true, locked: true });
+  await act(async () => {
+    changeAppState(next);
+    await unlocking;
+  });
+  expect(app.current).toMatchObject({ waking: false, locked: next === 'background' });
 });
 
 test('the cover hides the app as soon as it is not in front', async () => {

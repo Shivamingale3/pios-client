@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import Animated, {
   Easing,
-  ReduceMotion,
   useAnimatedProps,
   useSharedValue,
   withRepeat,
@@ -19,7 +18,7 @@ function AirLine({ y, delay, color }: { y: number; delay: number; color: string 
   const moved = useSharedValue(delay);
   useEffect(() => {
     const timing = { duration: ROUND_MS, easing: Easing.linear };
-    moved.set(withRepeat(withTiming(delay + 1, timing), -1, false, undefined, ReduceMotion.System));
+    moved.set(withRepeat(withTiming(delay + 1, timing), -1, false));
   }, [moved, delay]);
   const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: -(moved.get() * (DASH + GAP)) }));
   return (
