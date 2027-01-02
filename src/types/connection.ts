@@ -7,6 +7,20 @@ export type PointKey = keyof ConnectionStates;
 /** `checking`: nothing is known yet, the light searches its way. */
 export type PointLook = 'good' | 'bad' | 'dim' | 'checking';
 
+export interface ConnectionRouteProps {
+  states: ConnectionStates;
+  /** How long PiOS took for its last answer. */
+  answerMs: number | null;
+}
+
+export interface RouteLinkProps {
+  /** How the point below it is. */
+  look: PointLook;
+  color: string;
+  /** From the left edge to its middle. */
+  indent: number;
+}
+
 export interface PointIconProps {
   point: PointKey;
   color: string;

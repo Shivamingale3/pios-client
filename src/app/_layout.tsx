@@ -55,6 +55,10 @@ function Screens() {
           </Stack.Protected>
           <Stack.Protected guard={stage === 'home'}>
             <Stack.Screen name="home" />
+            <Stack.Screen name="reading/[series]" />
+            <Stack.Screen name="storage" />
+            <Stack.Screen name="connection" />
+            <Stack.Screen name="notifications" />
           </Stack.Protected>
         </Stack>
       </View>

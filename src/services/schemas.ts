@@ -26,8 +26,40 @@ export const userSchema = z.object({ name: z.string().min(1), role: z.enum(['adm
 export const deviceSchema = z.object({ id: z.string().min(1), name: z.string().min(1) });
 export const meSchema = z.object({ user: userSchema, device: deviceSchema });
 export const loginSchema = meSchema.extend({ token: secret });
-export const alertsSchema = z.object({
-  alerts: z.array(z.object({ id: z.number().int(), text: z.string(), time: z.iso.datetime() })),
+
+const amount = z.number().nonnegative();
+const celsius = z.number();
+/** The name of a graph: "cpu", "memory", "network", "sensor:..." or "disk:...". */
+const series = z.string().min(1);
+
+/** What the server measured, for Home. Made in its internal/api/readings.go. */
+export const readingsSchema = z.object({
+  cpu: z.object({ series, percent: amount, cores: z.array(amount).min(1), load: amount, mhz: amount.nullable() }),
+  memory: z.object({ series, usedBytes: amount, totalBytes: z.number().positive() }),
+  network: z.object({ series, downBytesPerSecond: amount, upBytesPerSecond: amount }).nullable(),
+  /** A sensor with the id of a disk is the temperature of that disk. Without `celsius` it's missing. */
+  sensors: z.array(
+    z.object({ id: z.string(), series, name: z.string(), celsius: celsius.nullable(), hotAt: celsius, hotForSeconds: amount }),
+  ),
+  /** Without `space` the disk is missing. */
+  disks: z.array(
+    z.object({
+      id: z.string(),
+      series,
+      name: z.string(),
+      kind: z.enum(['ssd', 'hdd']),
+      space: z.object({ usedBytes: amount, freeBytes: amount, percent: amount }).nullable(),
+      fullAt: amount,
+    }),
+  ),
+  /** The worst first. */
+  troubles: z.array(z.object({ kind: z.enum(['missing', 'hot', 'full']), series })),
+});
+/** One value for each step since `from`, and null while the Pi was off. */
+export const historySchema = z.object({
+  from: z.iso.datetime(),
+  stepSeconds: z.number().positive(),
+  values: z.array(z.number().nullable()),
 });
 export const problemSchema = z.object({
   error: z.object({

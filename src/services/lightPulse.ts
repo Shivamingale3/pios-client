@@ -2,6 +2,7 @@ import { type ConnectionStates } from '@/types/components';
 import { type PointKey, type PointLook } from '@/types/connection';
 
 export const POINT_KEYS = ['internet', 'tailscale', 'pi', 'pios'] as const satisfies readonly PointKey[];
+export const POINT_NAMES: Record<PointKey, string> = { internet: 'Internet', tailscale: 'Tailscale', pi: 'Pi', pios: 'PiOS' };
 /** The light goes from Internet to PiOS and rests for one more step before it starts again. */
 export const PULSE_MS = 3600;
 

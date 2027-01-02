@@ -2,14 +2,16 @@ import { type View, type ViewStyle } from 'react-native';
 import { type AnimatedRef, type AnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 export interface Landing {
-  /** Around the Pi on Home. */
+  /** Around Suudo on Home. */
   spot: AnimatedRef<View>;
-  /** True while the Pi from the lock screen is on its way there, so there are never two. */
+  /** False while another screen covers Home. */
+  inSight: SharedValue<boolean>;
+  /** True while the one from the lock screen is on its way there, so there are never two. */
   taken: SharedValue<boolean>;
 }
 
 export interface WakeFlightOptions extends LockScreenProps {
-  /** Its light comes on. It stays in its place until `leaving`. */
+  /** The words go. Suudo stays in its place until `leaving`. */
   waking: boolean;
 }
 
@@ -38,12 +40,8 @@ export interface PinPartProps extends WordsProps {
 }
 
 export interface LockMarkProps {
-  /** The Pi for the admin, the logo for family (decision 35). */
-  kind: 'pi' | 'logo';
   small: boolean;
   deep: boolean;
-  /** PIN digits entered. */
-  filled: number;
   leaving: boolean;
   motion: LockMotion;
   /** Where it takes off from. */
@@ -56,13 +54,10 @@ export interface LockMarkProps {
 
 export interface LockMotion {
   style: AnimatedStyle<ViewStyle>;
-  glow: SharedValue<number>;
   shake: () => void;
 }
 
 export interface WakeFlight {
-  /** 0 asleep, 1 awake. */
-  awake: SharedValue<number>;
   backdrop: AnimatedStyle<ViewStyle>;
   words: AnimatedStyle<ViewStyle>;
   mark: AnimatedStyle<ViewStyle>;
