@@ -29,6 +29,10 @@ public class PiTailnetModule: Module {
       try callGo { TailnetForget(folder, &$0) }
     }
 
+    Function("hasFolder") { () -> Bool in
+      FileManager.default.fileExists(atPath: try stateFolderPlace().path)
+    }
+
     // Counts while the phone sleeps, and the person can't change it
     Function("uptime") { () -> Double in
       Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000
@@ -60,11 +64,15 @@ private func callGo<Result>(_ call: (inout NSError?) -> Result) throws -> Result
   return result
 }
 
-/// Makes the private folder that keeps the encrypted login, and leaves it out of iCloud backups.
-private func stateFolder() throws -> String {
+private func stateFolderPlace() throws -> URL {
   let support = try FileManager.default.url(
     for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-  var folder = support.appendingPathComponent("tailnet", isDirectory: true)
+  return support.appendingPathComponent("tailnet", isDirectory: true)
+}
+
+/// Makes the private folder that keeps the encrypted login, and leaves it out of iCloud backups.
+private func stateFolder() throws -> String {
+  var folder = try stateFolderPlace()
   try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
   var values = URLResourceValues()
   values.isExcludedFromBackup = true

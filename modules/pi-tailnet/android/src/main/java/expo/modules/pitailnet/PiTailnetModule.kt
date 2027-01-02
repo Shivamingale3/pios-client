@@ -19,8 +19,11 @@ class PiTailnetModule : Module() {
   private val context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
+  private val stateFolderPlace
+    get() = File(context.noBackupFilesDir, "tailnet")
+
   private val stateFolder
-    get() = File(context.noBackupFilesDir, "tailnet").apply { mkdirs() }.path
+    get() = stateFolderPlace.apply { mkdirs() }.path
 
   private var networkWatcher: ConnectivityManager.NetworkCallback? = null
 
@@ -43,6 +46,8 @@ class PiTailnetModule : Module() {
     }
 
     AsyncFunction("forget") Coroutine { -> withContext(Dispatchers.IO) { Tailnet.forget(stateFolder) } }
+
+    Function("hasFolder") { stateFolderPlace.exists() }
 
     Function("uptime") { SystemClock.elapsedRealtime().toDouble() }
 
