@@ -32,6 +32,9 @@ const dark: Palette = {
 
 export const palettes = { light, dark };
 
+/** The panel with the buttons on the lock screen, which the slime peeks over. */
+export const lockPanel = { background: '#0d0f11', edge: '#25282b' } as const;
+
 export const tints: Record<'light' | 'dark', Record<Tint, { block: string; text: string }>> = {
   light: {
     mint: { block: '#a8dfd1', text: '#07302a' },

@@ -17,6 +17,8 @@ export const useSharedValue = <Value>(first: Value) => useState(() => makeShared
 export const useAnimatedRef = <Target>() => useRef<Target>(null);
 export const useAnimatedStyle = <Style>(read: () => Style) => read();
 export const useAnimatedProps = useAnimatedStyle;
+export const useDerivedValue = <Value>(read: () => Value) => makeShared(read());
+export const useFrameCallback = () => undefined;
 export const measure = () => null;
 export const cancelAnimation = () => undefined;
 
@@ -25,6 +27,7 @@ export function withTiming<Value>(to: Value, _timing?: object, onEnd?: (finished
   return to;
 }
 export const withRepeat = <Value>(animation: Value) => animation;
+export const withDelay = <Value>(_wait: number, animation: Value) => animation;
 export const withSequence = <Value>(...steps: Value[]) => steps.at(-1);
 
 const line = (value: number) => value;

@@ -8,8 +8,8 @@ export const PEBBLE_BOX = '0 0 300 228';
 export const PEBBLE_SHAPE = 300 / 228;
 
 /** The owner's case (decision 50). What is on its screen comes as children. */
-export function PebbleCase({ look, lit, children }: PebbleCaseProps) {
-  const { top, side, front, frame } = pebbleColors[look];
+export function PebbleCase({ lit, children }: PebbleCaseProps) {
+  const { top, side, front, frame } = pebbleColors;
   return (
     <G>
       <Ellipse cx="150" cy="225" rx="128" ry="6" fill="#000000" opacity="0.2" />

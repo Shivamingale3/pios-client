@@ -74,14 +74,8 @@ export interface StepListProps {
 
 export interface BrandProps {
   color?: string;
-  /** What is behind it, seen through the logo. */
-  behind?: string;
-}
-
-export interface LogoProps {
-  size: number | `${number}%`;
-  color: string;
-  behind: string;
+  /** The slime from the lock screen lands in this one. */
+  landing?: boolean;
 }
 
 export interface ConnectionProblemProps {

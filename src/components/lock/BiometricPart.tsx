@@ -18,7 +18,7 @@ export function BiometricPart({ words, biometrics, onUsePin }: BiometricPartProp
       : 'Use your fingerprint or face.'
     : failed
       ? 'Try again or enter your PIN.'
-      : `Tap the drawing to unlock with ${name}.`;
+      : `Tap the slime to unlock with ${name}.`;
   return (
     <Animated.View style={[{ width: '100%', gap: height * 0.05 }, words]}>
       <View style={{ gap: unit * 3, minHeight: unit * 24 }}>

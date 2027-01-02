@@ -18,9 +18,9 @@
       "package": "io.github.shivamingale3.pios",
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#a5dabd",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/icon-foreground.png",
-        "monochromeImage": "./assets/icon-foreground.png"
+        "monochromeImage": "./assets/icon-monochrome.png"
       },
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -47,9 +47,8 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
-          "imageWidth": 120,
-          "backgroundColor": "#eff1f3",
-          "dark": { "image": "./assets/splash-dark.png", "backgroundColor": "#000000" }
+          "imageWidth": 192,
+          "backgroundColor": "#000000"
         }
       ],
       ["expo-build-properties", { "ios": { "deploymentTarget": "16.4" } }]

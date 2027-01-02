@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Brand } from '@/components/Brand';
@@ -11,7 +10,6 @@ import { Label } from '@/components/Label';
 import { Pebble } from '@/components/pebble/Pebble';
 import { pebbleFace } from '@/services/pebbleFace';
 import { useSharedConnection } from '@/state/ConnectionProvider';
-import { useLanding } from '@/state/LandingProvider';
 import { tints } from '@/theme/colors';
 import { useTheme } from '@/theme/useTheme';
 
@@ -21,12 +19,9 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const connection = useSharedConnection();
-  const { spot, taken } = useLanding();
   const [pulled, setPulled] = useState(false);
   const face = pebbleFace(connection);
   const { block, text: ink } = tints[scheme][face.kind === 'connected' ? 'good' : 'unknown'];
-  // While the Pi from the lock screen is on its way here, this one waits out of sight
-  const waiting = useAnimatedStyle(() => ({ opacity: taken.get() ? 0 : 1 }));
 
   const refresh = async () => {
     setPulled(true);
@@ -51,15 +46,11 @@ export default function HomeScreen() {
           backgroundColor: block,
         }}
       >
-        <Brand color={ink} behind={block} />
+        <Brand color={ink} landing />
         {connection.error && <ConnectionProblem connection={connection} error={connection.error} />}
-        <Animated.View
-          ref={spot}
-          collapsable={false}
-          style={[{ width: Math.min(width * 0.76, height * 0.42), alignSelf: 'center' }, waiting]}
-        >
+        <View style={{ width: Math.min(width * 0.76, height * 0.42), alignSelf: 'center' }}>
           <Pebble face={face} />
-        </Animated.View>
+        </View>
         <ConnectionLine states={connection.states} />
       </View>
       <View style={{ gap: unit * 3, paddingHorizontal: edge }}>

@@ -1,5 +1,4 @@
 import { type ReactNode } from 'react';
-import { type SharedValue } from 'react-native-reanimated';
 
 export interface PebbleColors {
   top: string;
@@ -9,7 +8,6 @@ export interface PebbleColors {
 }
 
 export interface PebbleCaseProps {
-  look: 'awake' | 'asleep';
   /** The light around its button. */
   lit: boolean;
   /** What is on its screen. */
@@ -22,18 +20,10 @@ export interface PebbleFace {
   seen: string | null;
 }
 
-/** Without a face it's awake, but its screen says nothing yet. */
 export interface PebbleProps {
-  face: PebbleFace | null;
+  face: PebbleFace;
 }
 
 export interface PebbleFaceTextProps {
   face: PebbleFace;
-}
-
-export interface SleepingPebbleProps {
-  /** PIN digits entered: each lights a block on its screen. */
-  filled: number;
-  /** 0 to 1: how brightly its button glows while the phone checks a face or fingerprint. */
-  glow: SharedValue<number>;
 }

@@ -8,10 +8,10 @@ import { feelWrong } from '@/services/haptics';
 import { describeError, triesLeft } from '@/services/messages';
 import { useLock } from '@/state/LockProvider';
 import { useSession } from '@/state/SessionProvider';
-import { type PinUnlock } from '@/types/lock';
+import { type PinUnlock, type PinUnlockOptions } from '@/types/lock';
 
 /** Checks the PIN on the lock screen, and keeps what it has to show about it. */
-export function usePinUnlock(onWrong: () => void): PinUnlock {
+export function usePinUnlock({ onDigit, onWrong }: PinUnlockOptions): PinUnlock {
   const { lock, locked, unlockWithPin } = useLock();
   const { logOut } = useSession();
   const { busy, error, run } = useTask();
@@ -42,7 +42,10 @@ export function usePinUnlock(onWrong: () => void): PinUnlock {
     waitMs,
     message: error ? describeError(error) : message,
     disabled: busy || waitMs > 0,
-    onDigit: pin.onDigit,
+    onDigit: (digit) => {
+      onDigit();
+      pin.onDigit(digit);
+    },
     onDelete: pin.onDelete,
     forget: () => void run(() => logOut({ forgetPin: true })),
   };

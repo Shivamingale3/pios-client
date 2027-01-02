@@ -6,7 +6,7 @@ import { type Landing } from '@/types/lock';
 
 const LandingContext = createContext<Landing | null>(null);
 
-/** Where the Pi from the lock screen lands on Home. */
+/** Where the slime from the lock screen lands on Home. */
 export function useLanding(): Landing {
   const landing = useContext(LandingContext);
   if (!landing) throw new Error('useLanding needs a LandingProvider');
