@@ -1,8 +1,10 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Brand } from '@/components/Brand';
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ConnectionLine } from '@/components/connection/ConnectionLine';
 import { ConnectionProblem } from '@/components/ConnectionProblem';
@@ -18,6 +20,7 @@ export default function HomeScreen() {
   const { scheme, colors, unit, edge } = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const router = useRouter();
   const connection = useSharedConnection();
   const [pulled, setPulled] = useState(false);
   const face = pebbleFace(connection);
@@ -54,6 +57,7 @@ export default function HomeScreen() {
         <ConnectionLine states={connection.states} />
       </View>
       <View style={{ gap: unit * 3, paddingHorizontal: edge }}>
+        <Button quiet title="Try Suudo" onPress={() => router.push('/suudo')} />
         {connection.alerts.map((alert) => (
           <Card key={alert.id}>
             <Label kind="strong">{alert.text}</Label>
