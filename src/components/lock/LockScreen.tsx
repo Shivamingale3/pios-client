@@ -30,10 +30,12 @@ export function LockScreen({ leaving, onGone }: LockScreenProps) {
   const [usePin, setUsePin] = useState(!canUseBiometrics);
   const showPin = useCallback(() => setUsePin(true), []);
 
-  const biometrics = useBiometricUnlock({ enabled: !usePin, onUsePin: showPin });
+  const asked = useBiometricUnlock({ enabled: !usePin, onUsePin: showPin });
+  // Its words stay the same while they fade out
+  const biometrics = { ...asked, checking: asked.checking || waking };
   const [markRef, flight] = useWakeFlight({ waking, leaving, onGone });
   const motion = useLockMotion({
-    breathing: !usePin && !biometrics.checking && !waking,
+    breathing: !usePin && !biometrics.checking,
     checking: biometrics.checking && !waking,
   });
   const pin = usePinUnlock(motion.shake);
@@ -57,7 +59,9 @@ export function LockScreen({ leaving, onGone }: LockScreenProps) {
     <SchemeContext value="dark">
       {!leaving && <StatusBar style="light" />}
       <View
-        style={[StyleSheet.absoluteFill, { pointerEvents: waking ? 'none' : 'auto' }]}
+        testID="lock"
+        // While it only wakes, the app is still locked: touches stop here, and its buttons are off
+        style={[StyleSheet.absoluteFill, { pointerEvents: leaving ? 'none' : waking ? 'box-only' : 'auto' }]}
         accessibilityViewIsModal={!leaving}
         accessibilityElementsHidden={leaving}
         importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
@@ -85,7 +89,7 @@ export function LockScreen({ leaving, onGone }: LockScreenProps) {
               small={usePin}
               deep={usePin && pin.waitMs > 0}
               filled={usePin ? pin.filled : 0}
-              waking={waking}
+              leaving={leaving}
               motion={motion}
               markRef={markRef}
               flight={flight}

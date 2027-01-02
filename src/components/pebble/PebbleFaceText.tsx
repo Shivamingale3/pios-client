@@ -2,12 +2,12 @@ import { Circle, G, Text } from 'react-native-svg';
 
 import { fonts } from '@/theme/fonts';
 import { pebbleScreenColors as colors } from '@/theme/pebbleColors';
-import { type PebbleProps } from '@/types/pebble';
+import { type PebbleFaceTextProps } from '@/types/pebble';
 
 const words = { fontFamily: fonts.strong, fill: colors.text };
 
 /** The words on the drawn Pi's screen. */
-export function PebbleFaceText({ face: { kind, seen } }: PebbleProps) {
+export function PebbleFaceText({ face: { kind, seen } }: PebbleFaceTextProps) {
   if (kind === 'unreachable') {
     return (
       <G>

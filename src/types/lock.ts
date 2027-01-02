@@ -44,7 +44,7 @@ export interface LockMarkProps {
   deep: boolean;
   /** PIN digits entered. */
   filled: number;
-  waking: boolean;
+  leaving: boolean;
   motion: LockMotion;
   /** Where it takes off from. */
   markRef: AnimatedRef<View>;

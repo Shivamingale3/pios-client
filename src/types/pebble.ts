@@ -22,7 +22,12 @@ export interface PebbleFace {
   seen: string | null;
 }
 
+/** Without a face it's awake, but its screen says nothing yet. */
 export interface PebbleProps {
+  face: PebbleFace | null;
+}
+
+export interface PebbleFaceTextProps {
   face: PebbleFace;
 }
 

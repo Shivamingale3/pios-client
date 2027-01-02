@@ -76,6 +76,19 @@ test('nor does a face that passed just before the person left', async () => {
   expect(app.current.locked).toBe(true);
 });
 
+test('nor does it wake the lock screen after that', async () => {
+  const app = await open(await withFace());
+  const release = holdSave();
+  await act(async () => {
+    const unlocking = app.current.unlockWithBiometrics();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    (['background', 'active', 'inactive'] as const).forEach(changeAppState);
+    release();
+    expect(await unlocking).toBe('interrupted');
+  });
+  expect(app.current).toMatchObject({ waking: false, locked: true });
+});
+
 test('a face that passes late never brings back a forgotten PIN', async () => {
   const app = await open(await withFace());
   const pass = holdFace();
