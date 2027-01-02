@@ -1,34 +1,32 @@
 import { useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Brand } from '@/components/Brand';
-import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ConnectionLine } from '@/components/ConnectionLine';
+import { ConnectionProblem } from '@/components/ConnectionProblem';
 import { Label } from '@/components/Label';
-import { type Connection, useConnection } from '@/hooks/useConnection';
-import { describeError } from '@/services/messages';
-import { useSession } from '@/state/SessionProvider';
+import { Pebble } from '@/components/pebble/Pebble';
+import { pebbleFace } from '@/services/pebbleFace';
+import { useSharedConnection } from '@/state/ConnectionProvider';
+import { useLanding } from '@/state/LandingProvider';
 import { tints } from '@/theme/colors';
 import { useTheme } from '@/theme/useTheme';
-import { type Tint } from '@/types/theme';
 
-function summary({ error, states }: Connection): { tint: Tint; text: string } {
-  if (error) return { tint: 'unknown', text: describeError(error) };
-  if (states.pios === 'good') return { tint: 'good', text: 'Your Pi is connected.' };
-  return { tint: 'unknown', text: 'Connecting to your Pi…' };
-}
-
-/** The first, almost empty Home. The Pi's drawing and tiles come in the next step. */
+/** The Pi and the way to it. The tiles with its readings come in a later step. */
 export default function HomeScreen() {
   const { scheme, colors, unit, edge } = useTheme();
   const insets = useSafeAreaInsets();
-  const { disconnect } = useSession();
-  const connection = useConnection();
+  const { width, height } = useWindowDimensions();
+  const connection = useSharedConnection();
+  const { spot, taken } = useLanding();
   const [pulled, setPulled] = useState(false);
-  const { tint, text } = summary(connection);
-  const { block, text: ink } = tints[scheme][tint];
+  const face = pebbleFace(connection);
+  const { block, text: ink } = tints[scheme][face.kind === 'connected' ? 'good' : 'unknown'];
+  // While the Pi from the lock screen is on its way here, this one waits out of sight
+  const waiting = useAnimatedStyle(() => ({ opacity: taken.get() ? 0 : 1 }));
 
   const refresh = async () => {
     setPulled(true);
@@ -44,28 +42,27 @@ export default function HomeScreen() {
     >
       <View
         style={{
-          gap: unit * 6,
+          gap: unit * 4,
           paddingTop: insets.top + unit * 4,
           paddingHorizontal: edge,
-          paddingBottom: unit * 5,
+          paddingBottom: unit * 4,
           borderBottomLeftRadius: unit * 9,
           borderBottomRightRadius: unit * 9,
           backgroundColor: block,
         }}
       >
         <Brand color={ink} behind={block} />
-        <Label kind="headline" color={ink} live>
-          {text}
-        </Label>
+        {connection.error && <ConnectionProblem connection={connection} error={connection.error} />}
+        <Animated.View
+          ref={spot}
+          collapsable={false}
+          style={[{ width: Math.min(width * 0.76, height * 0.42), alignSelf: 'center' }, waiting]}
+        >
+          <Pebble face={face} />
+        </Animated.View>
         <ConnectionLine states={connection.states} />
       </View>
       <View style={{ gap: unit * 3, paddingHorizontal: edge }}>
-        {connection.error &&
-          (connection.error.code === 'disconnected' ? (
-            <Button title="Scan a new code" onPress={() => void disconnect()} />
-          ) : (
-            <Button title="Try again" busy={connection.checking} onPress={() => void connection.check()} />
-          ))}
         {connection.alerts.map((alert) => (
           <Card key={alert.id}>
             <Label kind="strong">{alert.text}</Label>

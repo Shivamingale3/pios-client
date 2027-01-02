@@ -1,13 +1,15 @@
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { Brand } from './Brand';
-import { useTheme } from '@/theme/useTheme';
+import { palettes } from '@/theme/colors';
+import { SchemeContext } from '@/theme/SchemeContext';
 
-/** Hides the screen while the person switches apps, so the preview there shows nothing. */
+/** Hides the screen while the person switches apps, so the preview there shows nothing. Black, like
+ * the lock screen that follows it. */
 export function PrivacyCover() {
-  const { colors } = useTheme();
-  const [active, setActive] = useState(true);
+  const [active, setActive] = useState(() => AppState.currentState !== 'inactive' && AppState.currentState !== 'background');
 
   useEffect(() => {
     const listener = AppState.addEventListener('change', (state) => setActive(state === 'active'));
@@ -16,10 +18,16 @@ export function PrivacyCover() {
 
   if (active) return null;
   return (
-    <View
-      style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }]}
-    >
-      <Brand />
-    </View>
+    <SchemeContext value="dark">
+      <StatusBar style="light" />
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          { alignItems: 'center', justifyContent: 'center', backgroundColor: palettes.dark.background },
+        ]}
+      >
+        <Brand />
+      </View>
+    </SchemeContext>
   );
 }

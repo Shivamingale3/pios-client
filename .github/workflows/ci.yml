@@ -5,12 +5,14 @@ on:
   # Also on main, so every later PR can reuse what was built there
   push:
     branches: [main]
+  # Started by hand ("Run workflow" on GitHub): builds the Android app
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -39,7 +41,9 @@ jobs:
           npx expo config --type introspect --json > config.json
           jq -e '.ios.infoPlist | .NSCameraUsageDescription and .NSFaceIDUsageDescription and .NSLocalNetworkUsageDescription' config.json
 
+  # Only when started by hand
   android:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -85,8 +89,61 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 7
 
+  # Most changes are only in the app's own code. Then the last finished app with the same native
+  # parts gets the new code put in, which takes a minute instead of twenty.
+  iphone-fast:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      shell: ${{ steps.fingerprint.outputs.shell }}
+      found: ${{ steps.find.outputs.id != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Fingerprint of the native parts
+        id: fingerprint
+        run: |
+          hash=$(npx fingerprint fingerprint:generate --platform ios | jq -er .hash)
+          echo "shell=PiOS-shell-$hash" | tee -a "$GITHUB_OUTPUT"
+      - name: Find a finished app with the same native parts
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHELL_NAME: ${{ steps.fingerprint.outputs.shell }}
+        run: |
+          id=$(.github/scripts/find-shell.sh "$SHELL_NAME")
+          echo "id=$id" | tee -a "$GITHUB_OUTPUT"
+      - name: Put the new code in
+        if: steps.find.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ steps.find.outputs.id }}
+        run: |
+          mkdir -p shell ipa
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > shell/shell.zip
+          unzip -q shell/shell.zip PiOS.ipa -d shell
+          npx repack-app --platform ios --source-app shell/PiOS.ipa --embed-bundle-assets --output ipa/PiOS.ipa
+          .github/scripts/check-ipa.sh ipa/PiOS.ipa
+      - if: steps.find.outputs.id != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: PiOS-ios
+          path: ipa/PiOS.ipa
+          retention-days: 7
+
+  # The full build, when something native changed: a library, app.json, or the Go library.
   # Unsigned iPhone app: it's signed when it's installed, so no Apple account here
   iphone:
+    needs: iphone-fast
+    if: needs.iphone-fast.outputs.found == 'false'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -131,8 +188,15 @@ jobs:
           mkdir -p ipa/Payload
           cp -R build/ios/Build/Products/Release-iphoneos/*.app ipa/Payload/
           cd ipa && zip -qry PiOS.ipa Payload
+          cd .. && .github/scripts/check-ipa.sh ipa/PiOS.ipa
       - uses: actions/upload-artifact@v7
         with:
           name: PiOS-ios
           path: ipa/PiOS.ipa
           retention-days: 7
+      # Kept for iphone-fast. GitHub allows 90 days at most; after that one build is full again
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.iphone-fast.outputs.shell }}
+          path: ipa/PiOS.ipa
+          retention-days: 90

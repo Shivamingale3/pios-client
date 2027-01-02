@@ -2,6 +2,7 @@ import { Delete } from 'lucide-react-native';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { PIN_LENGTH } from '@/services/appLock';
+import { feelTap } from '@/services/haptics';
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 import { type PinPadProps } from '@/types/components';
@@ -58,7 +59,11 @@ export function PinPad({ onDigit, onDelete, disabled = false }: PinPadProps) {
                 accessibilityLabel={key === 'delete' ? 'Delete last digit' : key}
                 accessibilityState={{ disabled }}
                 disabled={disabled}
-                onPress={() => (key === 'delete' ? onDelete() : onDigit(key))}
+                onPress={() => {
+                  feelTap();
+                  if (key === 'delete') onDelete();
+                  else onDigit(key);
+                }}
                 style={({ pressed }) => ({
                   flex: 1,
                   height: keyHeight,

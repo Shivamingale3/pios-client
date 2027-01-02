@@ -89,3 +89,11 @@ test('a lost PIN means logging in again, not choosing a new one', async () => {
   const app = await open(saved.session ?? session, saved.lock);
   expect(app.current.stage).toBe('login');
 });
+
+test('an old request never ends a newer login', async () => {
+  const app = await open(session, await saveNewPin('246810'));
+  await act(() => app.current.logOut({ forgetPin: false, token: 'o'.repeat(43) }));
+  expect(app.current.session?.token).toBe(session.token);
+  await act(() => app.current.logOut({ forgetPin: false, token: session.token }));
+  expect(app.current.stage).toBe('login');
+});

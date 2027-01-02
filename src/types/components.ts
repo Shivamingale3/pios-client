@@ -2,7 +2,9 @@ import { type LucideIcon } from 'lucide-react-native';
 import { type ReactNode } from 'react';
 import { type TextInputProps } from 'react-native';
 
+import { type Connection } from './state';
 import { type Tint } from './theme';
+import { type AppError } from '@/services/appError';
 
 export interface LabelProps {
   children: ReactNode;
@@ -17,6 +19,8 @@ export interface ButtonProps {
   title: string;
   onPress: () => void;
   quiet?: boolean;
+  /** Only the words, for the less important choice. */
+  plain?: boolean;
   disabled?: boolean;
   busy?: boolean;
 }
@@ -72,4 +76,15 @@ export interface BrandProps {
   color?: string;
   /** What is behind it, seen through the logo. */
   behind?: string;
+}
+
+export interface LogoProps {
+  size: number | `${number}%`;
+  color: string;
+  behind: string;
+}
+
+export interface ConnectionProblemProps {
+  connection: Connection;
+  error: AppError;
 }

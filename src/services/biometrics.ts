@@ -1,6 +1,8 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Platform } from 'react-native';
 
+import { type BiometricsResult } from '@/types/state';
+
 const { FACIAL_RECOGNITION } = LocalAuthentication.AuthenticationType;
 
 /** What this phone calls it, or null when it has none or none is set up. */
@@ -13,12 +15,18 @@ export async function biometricsName(): Promise<string | null> {
   return types.includes(FACIAL_RECOGNITION) ? 'Face ID' : 'Touch ID';
 }
 
-export async function askBiometrics(reason: string): Promise<boolean> {
+// The prompt's own button says "Use PIN", and after too many tries only the PIN is left
+const NEEDS_PIN: readonly string[] = ['user_cancel', 'user_fallback', 'lockout', 'not_available', 'not_enrolled', 'passcode_not_set'];
+const INTERRUPTED: readonly string[] = ['system_cancel', 'app_cancel'];
+
+export async function askBiometrics(reason: string): Promise<BiometricsResult> {
   const result = await LocalAuthentication.authenticateAsync({
     promptMessage: reason,
     cancelLabel: 'Use PIN',
     disableDeviceFallback: true,
     biometricsSecurityLevel: 'strong',
   });
-  return result.success;
+  if (result.success) return 'passed';
+  if (NEEDS_PIN.includes(result.error)) return 'use-pin';
+  return INTERRUPTED.includes(result.error) ? 'interrupted' : 'failed';
 }
