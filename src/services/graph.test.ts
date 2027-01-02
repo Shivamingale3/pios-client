@@ -29,6 +29,12 @@ test('leaves a gap where the Pi was off', () => {
   expect(lines[0]?.area).toBe('M0 90L25 80L25 100L0 100Z');
 });
 
+test('a short time off is still seen in a full day', () => {
+  const graph = graphOf(history(Array.from({ length: 1440 }, (_, minute) => (minute === 700 ? null : 50))));
+  expect(graphLines(graph?.points ?? [], 100)).toHaveLength(2);
+  expect(graph?.average).toBe(50);
+});
+
 test('stays inside the box', () => {
   expect(graphLines([{ time: 0, value: 120 }, { time: 1, value: -3 }], 100)[0]?.line).toBe('M0 0L100 100');
 });

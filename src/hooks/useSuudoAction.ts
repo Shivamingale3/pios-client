@@ -45,8 +45,8 @@ export function useSuudoAction({ clip, done, onStart, onEnd }: Omit<SuudoActionP
   useEffect(() => {
     const resume = () => {
       'worklet';
-      const { turn, ended } = playing.get();
-      if (!ended) players.get()[playerKey(turn)]?.play();
+      const { turn, next, ended } = playing.get();
+      if (!ended) players.get()[playerKey(next ?? turn)]?.play();
     };
     const watch = AppState.addEventListener('change', (state) => {
       if (state === 'active') scheduleOnUI(resume);
