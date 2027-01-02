@@ -1,12 +1,12 @@
 import { Skia, type Video } from '@shopify/react-native-skia';
 import Constants from 'expo-constants';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Image, Platform } from 'react-native';
+import { type SharedValue, useSharedValue } from 'react-native-reanimated';
 import { createWorkletRuntime, scheduleOnRN, scheduleOnRuntime, type WorkletRuntime } from 'react-native-worklets';
 
-import { type PlayerName, type Players, type SuudoVideos } from '@/types/suudo';
-
-const NAMES: readonly PlayerName[] = ['start', 'roundA', 'roundB', 'end'];
+import { playerKey, playersFor } from '@/services/suudoTurns';
+import { type SuudoClip, type SuudoPlayers } from '@/types/suudo';
 
 /** Going back to the beginning may still be running in a player; it must be over before the player is gone. */
 const CLOSE_AFTER_MS = 1000;
@@ -29,48 +29,67 @@ function addressOf(source: number): string {
   return `android.resource://${app}/raw/${uri}`;
 }
 
-function warn(name: PlayerName, problem: string) {
-  console.warn(`Suudo's video "${name}" didn't open: ${problem}`);
+function warn(part: number, problem: string) {
+  console.warn(`Suudo's video ${part} didn't open: ${problem}`);
 }
 
-function close(videos: Partial<SuudoVideos>) {
-  const open = Object.values(videos);
-  open.forEach((video) => video.pause());
-  setTimeout(() => open.forEach((video) => video.dispose()), CLOSE_AFTER_MS);
+function close(video: Video) {
+  video.pause();
+  setTimeout(() => video.dispose(), CLOSE_AFTER_MS);
 }
 
-/** The players of one action, or null until all of them are open. */
-export function useSuudoVideos(sources: Players<number>): SuudoVideos | null {
-  const [videos, setVideos] = useState<SuudoVideos | null>(null);
+/** What was asked for, and whether it's open already. */
+type Opened = Map<number, Video | null>;
+
+/** The players that an action needs while a part of it plays; the others are closed. */
+export function useSuudoVideos(parts: SuudoClip['parts'], playing: number): SharedValue<SuudoPlayers> {
+  const players = useSharedValue<SuudoPlayers>({});
+  const openedRef = useRef<Opened>(new Map());
 
   useEffect(() => {
-    const opened: Partial<SuudoVideos> = {};
-    let closed = false;
+    const opened = openedRef.current;
+    const share = () => players.set(Object.fromEntries([...opened].filter((entry): entry is [number, Video] => entry[1] !== null)));
 
-    const keep = (name: PlayerName, video: Video) => {
-      if (closed) return close({ [name]: video });
-      opened[name] = video;
-      const { start, roundA, roundB, end } = opened;
-      if (start && roundA && roundB && end) setVideos({ start, roundA, roundB, end });
+    const keep = (key: number, video: Video) => {
+      // Not needed any more by the time it was open
+      if (opened.get(key) !== null) return close(video);
+      opened.set(key, video);
+      share();
     };
-    const open = (name: PlayerName, address: string) => {
+    const open = (key: number, part: number, address: string) => {
       'worklet';
       try {
         const video = Skia.Video(address);
         // Only in a browser it has to be waited for; this thread has no Promise to compare with
-        if (!('then' in video)) scheduleOnRN(keep, name, video);
+        if (!('then' in video)) scheduleOnRN(keep, key, video);
       } catch (error) {
         // Without this the whole app would close. Suudo is only an extra, so its place stays empty
-        scheduleOnRN(warn, name, String(error));
+        scheduleOnRN(warn, part, String(error));
       }
     };
-    NAMES.forEach((name) => scheduleOnRuntime(openerRuntime(), open, name, addressOf(sources[name])));
 
+    const needed = new Map(playersFor(parts, playing).map((turn) => [playerKey(turn), turn.part]));
+    const old = [...opened].filter(([key]) => !needed.has(key));
+    old.forEach(([key]) => opened.delete(key));
+    if (old.length > 0) share();
+    old.forEach(([, video]) => video && close(video));
+
+    needed.forEach((part, key) => {
+      const source = parts[part]?.source;
+      if (source === undefined || opened.has(key)) return;
+      opened.set(key, null);
+      scheduleOnRuntime(openerRuntime(), open, key, part, addressOf(source));
+    });
+  }, [parts, playing, players]);
+
+  useEffect(() => {
+    const opened = openedRef.current;
     return () => {
-      closed = true;
-      close(opened);
+      const open = [...opened.values()];
+      opened.clear();
+      open.forEach((video) => video && close(video));
     };
-  }, [sources]);
+  }, [parts]);
 
-  return videos;
+  return players;
 }

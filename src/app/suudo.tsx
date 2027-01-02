@@ -1,64 +1,63 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Button } from '@/components/Button';
 import { Label } from '@/components/Label';
 import { Screen } from '@/components/Screen';
 import { SuudoAction } from '@/components/suudo/SuudoAction';
-import { diggingForFilms } from '@/services/suudoClips';
+import { moments } from '@/services/suudo/moments';
+import { letGoes } from '@/services/suudoTurns';
 import { SchemeContext } from '@/theme/SchemeContext';
 import { useTheme } from '@/theme/useTheme';
 import { type SuudoReport } from '@/types/suudo';
 
-const POSTERS = ['#6a9a3a', '#a3632f', '#5ba88a', '#3f5c9a', '#6b7180', '#b568a8'];
-
-/** Only for trying out how Suudo plays on a real phone. */
+/** Only for trying out everything that Suudo does on a real phone. */
 export default function SuudoTestScreen() {
   const { scheme, unit } = useTheme();
   const { width } = useWindowDimensions();
   const router = useRouter();
   const [shownIn, setShownIn] = useState(scheme);
+  const [index, setIndex] = useState(0);
   const [round, setRound] = useState(0);
-  const [finishing, setFinishing] = useState(false);
+  const [done, setDone] = useState(0);
   const [report, setReport] = useState<SuudoReport | null>(null);
+  const moment = moments[index];
+  if (!moment) throw new Error(`Suudo has no moment ${index}`);
 
-  const again = () => {
+  const play = (next: number) => {
+    setIndex((next + moments.length) % moments.length);
     setRound(round + 1);
-    setFinishing(false);
+    setDone(0);
     setReport(null);
   };
+  const more = done < letGoes(moment.clip.parts);
 
   return (
     <SchemeContext value={shownIn}>
       <Screen
-        title="PiFlix"
+        title="Suudo"
         onBack={() => router.back()}
         footer={
           <>
-            {report ? (
-              <Button title="Load again" onPress={again} />
-            ) : (
-              <Button title="The films are ready" disabled={finishing} onPress={() => setFinishing(true)} />
-            )}
-            <Button quiet title={shownIn === 'dark' ? 'Light screen' : 'Dark screen'} onPress={() => setShownIn(shownIn === 'dark' ? 'light' : 'dark')} />
+            <Button title={more ? 'It is there' : 'Play again'} onPress={() => (more ? setDone(done + 1) : play(index))} />
+            <View style={{ flexDirection: 'row', gap: unit * 2 }}>
+              <View style={{ flex: 1 }}>
+                <Button quiet title="Previous" onPress={() => play(index - 1)} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button quiet title="Next" onPress={() => play(index + 1)} />
+              </View>
+            </View>
+            <Button plain title={shownIn === 'dark' ? 'Light screen' : 'Dark screen'} onPress={() => setShownIn(shownIn === 'dark' ? 'light' : 'dark')} />
           </>
         }
       >
-        <View style={{ alignItems: 'center' }}>
-          <SuudoAction key={round} clip={diggingForFilms} width={width * 0.46} finishing={finishing} onEnd={setReport} />
+        <Label kind="strong" center>{`${index + 1} of ${moments.length}: ${moment.when}`}</Label>
+        <View style={{ height: width * 0.72, alignItems: 'center', justifyContent: 'flex-end' }}>
+          <SuudoAction key={round} clip={moment.clip} tall={width * 0.44} done={done} onEnd={setReport} />
         </View>
-        {report && (
-          <Animated.View entering={FadeIn.duration(250)} style={{ gap: unit * 3 }}>
-            <View style={{ flexDirection: 'row', gap: unit * 2 }}>
-              {POSTERS.map((color) => (
-                <View key={color} style={{ flex: 1, aspectRatio: 0.7, borderRadius: unit * 2, backgroundColor: color }} />
-              ))}
-            </View>
-            <Label center>{`First picture after ${Math.round(report.firstPicture)} ms, ${report.late} late`}</Label>
-          </Animated.View>
-        )}
+        {report && <Label center>{`First picture after ${Math.round(report.firstPicture)} ms, ${report.late} late`}</Label>}
       </Screen>
     </SchemeContext>
   );

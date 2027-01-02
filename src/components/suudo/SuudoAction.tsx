@@ -28,24 +28,21 @@ half4 main(float2 at) {
 const smooth = { filter: FilterMode.Linear, mipmap: MipmapMode.None };
 
 /** Suudo doing something, from its videos, on whatever is behind it. */
-export function SuudoAction({ clip, width, finishing, onEnd }: SuudoActionProps) {
-  const { now, before, shown } = useSuudoAction({ clip, finishing, onEnd });
-  const { shadow, height: tall } = clip;
-  const scale = width / clip.width;
+export function SuudoAction({ clip, tall: wanted, done, onEnd }: SuudoActionProps) {
+  const { now, before, shown, shadow } = useSuudoAction({ clip, done, onEnd });
+  const { width, height: tall } = clip;
+  const scale = wanted / clip.tall;
   const uniforms = useDerivedValue(() => ({ shown: shown.get(), tall }));
+  const ground = useDerivedValue(() => {
+    const { x, y, halfWidth, halfHeight } = shadow.get();
+    return [{ translateX: x }, { translateY: y }, { scaleX: halfWidth }, { scaleY: halfHeight }];
+  });
   if (!cutOut) throw new Error("Suudo's see-through drawing doesn't work on this phone");
 
   return (
-    <Canvas style={{ width, height: tall * scale }}>
+    <Canvas style={{ width: width * scale, height: tall * scale }}>
       <Group transform={[{ scale }]}>
-        <Group
-          transform={[
-            { translateX: shadow.x },
-            { translateY: shadow.y },
-            { scaleX: shadow.halfWidth },
-            { scaleY: shadow.halfHeight },
-          ]}
-        >
+        <Group transform={ground}>
           <Circle c={vec(0, 0)} r={1}>
             <RadialGradient c={vec(0, 0)} r={1} colors={['#00000077', '#00000044', '#00000000']} positions={[0, 0.6, 1]} />
           </Circle>
