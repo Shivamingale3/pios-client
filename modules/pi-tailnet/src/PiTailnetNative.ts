@@ -6,6 +6,8 @@ export interface PiTailnetNative {
   status(): Promise<string>;
   request(options: string): Promise<string>;
   forget(): Promise<void>;
+  /** Whether the folder with the Tailscale login was ever made. The phone deletes it with the app, not in an update. */
+  hasFolder(): boolean;
   /** Milliseconds since the phone started. Unlike the clock, nobody can change it. */
   uptime(): number;
 }
