@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Brand } from '@/components/Brand';
 import { Card } from '@/components/Card';
-import { ConnectionLine } from '@/components/ConnectionLine';
+import { ConnectionLine } from '@/components/connection/ConnectionLine';
 import { ConnectionProblem } from '@/components/ConnectionProblem';
 import { Label } from '@/components/Label';
 import { Pebble } from '@/components/pebble/Pebble';

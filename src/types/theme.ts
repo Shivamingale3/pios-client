@@ -10,6 +10,8 @@ export interface Palette {
   outline: string;
   good: string;
   bad: string;
+  /** Still finding out. */
+  busy: string;
   button: string;
   onButton: string;
 }
