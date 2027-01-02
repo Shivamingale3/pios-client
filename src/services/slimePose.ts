@@ -38,6 +38,7 @@ export function slimeSize(width: number, height: number): number {
 
 /** The logo in the header: 24 to 28 points wide. */
 export function headerSize(unit: number): number {
+  'worklet';
   return Math.min(28, Math.max(24, unit * 7));
 }
 
