@@ -17,7 +17,6 @@ export const useSharedValue = <Value>(first: Value) => useState(() => makeShared
 export const useAnimatedRef = <Target>() => useRef<Target>(null);
 export const useAnimatedStyle = <Style>(read: () => Style) => read();
 export const useAnimatedProps = useAnimatedStyle;
-export const useReducedMotion = () => false;
 export const measure = () => null;
 export const cancelAnimation = () => undefined;
 
@@ -30,7 +29,6 @@ export const withSequence = <Value>(...steps: Value[]) => steps.at(-1);
 
 const line = (value: number) => value;
 export const Easing = { linear: line, ease: line, inOut: () => line, bezier: () => line };
-export const ReduceMotion = { System: 'system', Always: 'always', Never: 'never' };
 export const FadeIn = { duration: () => undefined };
 
 const same = <Props>(component: ComponentType<Props>) => component;

@@ -18,7 +18,7 @@ const SIZES = {
 const SLEEPING_LOGO = 0.55;
 
 /** The drawing on the lock screen. It sleeps, and wakes up when the app is unlocked. */
-export function LockMark({ kind, small, deep, filled, leaving, motion, markRef, flight, label, onPress }: LockMarkProps) {
+export function LockMark({ kind, small, deep, filled, waking, motion, markRef, flight, label, onPress }: LockMarkProps) {
   const { width, height } = useWindowDimensions();
   const [ofWidth, ofHeight] = SIZES[kind][small ? 'small' : 'large'];
   return (
@@ -37,7 +37,7 @@ export function LockMark({ kind, small, deep, filled, leaving, motion, markRef, 
           style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}
         >
           {kind === 'pi' ? (
-            <WakingPebble filled={filled} leaving={leaving} motion={motion} flight={flight} />
+            <WakingPebble filled={filled} waking={waking} motion={motion} flight={flight} />
           ) : (
             <WakingLogo filled={filled} flight={flight} />
           )}
@@ -47,19 +47,19 @@ export function LockMark({ kind, small, deep, filled, leaving, motion, markRef, 
   );
 }
 
-function WakingPebble({ filled, leaving, motion, flight }: Pick<LockMarkProps, 'filled' | 'leaving' | 'motion' | 'flight'>) {
+function WakingPebble({ filled, waking, motion, flight }: Pick<LockMarkProps, 'filled' | 'waking' | 'motion' | 'flight'>) {
   const connection = useSharedConnection();
   const asleep = useAnimatedStyle(() => ({ opacity: 1 - flight.awake.get() }));
   // No air before it starts to wake
   const awake = useAnimatedStyle(() => ({ opacity: flight.awake.get() > 0 ? 1 : 0 }));
   return (
     <>
-      {leaving && (
+      {waking && (
         <Animated.View style={awake}>
           <Pebble face={pebbleFace(connection)} />
         </Animated.View>
       )}
-      <Animated.View style={[leaving && StyleSheet.absoluteFill, asleep]}>
+      <Animated.View style={[waking && StyleSheet.absoluteFill, asleep]}>
         <SleepingPebble filled={filled} glow={motion.glow} />
       </Animated.View>
     </>

@@ -115,6 +115,22 @@ test('opens only once the face prompt is gone', async () => {
   expect(app.current.locked).toBe(false);
 });
 
+test.each(['active', 'background'] as const)('wakes under the face prompt, but stays locked until it is %s', async (next) => {
+  const app = await open(await withFace());
+  let unlocking: Promise<unknown> = Promise.resolve();
+  await act(async () => {
+    changeAppState('inactive');
+    unlocking = app.current.unlockWithBiometrics();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+  expect(app.current).toMatchObject({ waking: true, locked: true });
+  await act(async () => {
+    changeAppState(next);
+    await unlocking;
+  });
+  expect(app.current).toMatchObject({ waking: false, locked: next === 'background' });
+});
+
 test('the cover hides the app as soon as it is not in front', async () => {
   await render(<PrivacyCover />);
   expect(screen.queryByLabelText('PiOS')).toBeNull();

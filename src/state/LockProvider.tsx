@@ -34,6 +34,7 @@ function untilItsWindowIsGone(): Promise<void> {
 export function LockProvider({ saved, children }: { saved: SavedLock | null; children: ReactNode }) {
   const [lock, change] = useSavedLock(saved);
   const [locked, setLocked] = useState(saved !== null);
+  const [waking, setWaking] = useState(false);
   const busy = useRef(0);
   const timesLeft = useRef(0);
 
@@ -77,6 +78,7 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
     () => ({
       lock,
       locked: locked && lock !== null,
+      waking,
       withoutLocking,
       choosePin: async (pin) => {
         await change(async () => ({ lock: await appLock.saveNewPin(pin), result: undefined }));
@@ -107,8 +109,12 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
             ? { lock: await appLock.clearTries(current), result: true }
             : { lock: current, result: false },
         );
+        if (!isSamePin) return 'interrupted';
+        // That window takes a moment to close, so the lock screen starts to wake under it
+        setWaking(true);
         await untilItsWindowIsGone();
-        return isSamePin && unlock() ? 'passed' : 'interrupted';
+        setWaking(false);
+        return unlock() ? 'passed' : 'interrupted';
       },
       forget: async () => {
         await change(async () => {
@@ -118,7 +124,7 @@ export function LockProvider({ saved, children }: { saved: SavedLock | null; chi
         setLocked(false);
       },
     }),
-    [lock, locked, change, startUnlocking, withoutLocking],
+    [lock, locked, waking, change, startUnlocking, withoutLocking],
   );
   return <LockContext value={state}>{children}</LockContext>;
 }
