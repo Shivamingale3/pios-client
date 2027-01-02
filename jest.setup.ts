@@ -46,6 +46,7 @@ jest.mock('@pi-tailnet', () => ({
     status: jest.fn(async () => 'Running'),
     request: jest.fn(),
     forget: jest.fn(async () => undefined),
+    hasFolder: jest.fn(() => true),
     uptime: jest.fn(() => 1_000_000),
   },
 }));
